@@ -45,8 +45,10 @@ sealed interface Command {
     data class Flashlight(val on: Boolean) : Command
     data class Volume(val level: Level) : Command
     data class Brightness(val level: Level) : Command
-    data class Media(val action: MediaAction) : Command
-    data class Play(val query: String, val app: String? = null) : Command
+    /** [app] is the player that was named, if any. */
+    data class Media(val action: MediaAction, val app: String? = null) : Command
+    /** [start] is false when only a search was asked for. */
+    data class Play(val query: String, val app: String? = null, val start: Boolean = true) : Command
     data class OpenPanel(val panel: Panel, val on: Boolean? = null) : Command
     data class Ringer(val mode: RingerMode) : Command
     data class DoNotDisturb(val on: Boolean) : Command

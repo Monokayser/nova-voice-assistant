@@ -11,6 +11,7 @@ import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import app.nova.core.Matcher
+import app.nova.core.Results
 import app.nova.core.ScreenAction
 
 /**
@@ -95,6 +96,25 @@ class ControlService : AccessibilityService() {
             }
             if (button == null || !press(button)) if (attempts > 1) tapWhenShown(packageName, labels, attempts - 1, failed) else failed()
         }, 250)
+    }
+
+    /**
+     * Waits for [packageName] to show what it found for [query], and presses the best result once.
+     * Stops early when the app is already [playing] by itself. [timed] is for lists that say how long each result is.
+     */
+    fun playResult(packageName: String, query: String, timed: Boolean, playing: () -> Boolean, attempts: Int = 16, failed: () -> Unit) {
+        // The app gets a moment to start by itself before anything is pressed.
+        main.postDelayed({
+            if (playing()) return@postDelayed
+            val height = resources.displayMetrics.heightPixels.toFloat()
+            val seen = if (rootInActiveWindow?.packageName != packageName) emptyList() else nodes().filter { it.isVisibleToUser && !it.isEditable }.mapNotNull { node ->
+                val text = (node.contentDescription ?: node.text)?.toString()?.ifBlank { null } ?: return@mapNotNull null
+                node to Results.Line(text, Rect().also(node::getBoundsInScreen).top / height)
+            }.toList()
+            val best = Results.best(query, seen.map { it.second }, timed)
+            if (best != null && press(seen[best].first)) return@postDelayed
+            if (attempts > 1) playResult(packageName, query, timed, playing, attempts - 1, failed) else failed()
+        }, if (attempts == 16) 2500 else 500)
     }
 
     companion object {

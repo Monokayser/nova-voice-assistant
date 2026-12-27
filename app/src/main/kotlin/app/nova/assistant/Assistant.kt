@@ -5,18 +5,19 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.net.Uri
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
 import android.widget.Toast
+import app.nova.assistant.R
 import app.nova.assistant.actions.Ask
 import app.nova.assistant.actions.Executor
 import app.nova.assistant.actions.Reply
 import app.nova.assistant.actions.ReplyButton
 import app.nova.assistant.actions.Show
-import app.nova.assistant.R
 import app.nova.assistant.online.Claude
 import app.nova.assistant.online.Lookup
 import app.nova.assistant.online.isOnline
@@ -31,6 +32,7 @@ import app.nova.core.Engine
 import app.nova.core.English
 import app.nova.core.Lang
 import app.nova.core.Matcher
+import app.nova.core.MediaAction
 import app.nova.core.SpeechSetup
 import app.nova.core.Understanding
 import app.nova.core.needsUnlock
@@ -101,6 +103,9 @@ class Assistant(private val context: Context) {
     private var called: List<String> = emptyList()
     private var calledAt = 0L
 
+    /** Something was playing when you began to speak. Nova hushes it to hear you, so this has to be noted first. */
+    private var musicWasOn = false
+
     private val lang get() = app.settings.now.lang
     private fun t(en: String, bn: String) = if (lang == Lang.BN) bn else en
 
@@ -120,6 +125,7 @@ class Assistant(private val context: Context) {
 
     /** A fresh start: carries out what was said along with the name, or listens. An old question must not be answered by whatever is said now. */
     fun begin() {
+        noteMusic()
         silence()
         val said = called.takeIf { SystemClock.elapsedRealtime() - calledAt < 10_000 }.orEmpty()
         called = emptyList()
@@ -134,7 +140,12 @@ class Assistant(private val context: Context) {
         }
     }
 
+    private fun noteMusic() {
+        musicWasOn = state.value.phase != Phase.SPEAKING && context.getSystemService(AudioManager::class.java).isMusicActive
+    }
+
     fun listen() {
+        noteMusic()
         silence(keepQuestion = true)
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             blocked = { listen() }
@@ -306,7 +317,11 @@ class Assistant(private val context: Context) {
 
     private suspend fun carryOut(steps: List<Command>, you: String, saidFirst: String? = null, fromModel: Boolean = false) {
         if (steps.isEmpty()) return
-        if (steps.first() == Command.Stop) return silence()
+        if (steps.first() == Command.Stop) {
+            // With music on, "stop" means the music.
+            if (musicWasOn) return carryOut(listOf(Command.Media(MediaAction.PAUSE)), you)
+            return silence()
+        }
         if (steps.any { it.needsUnlock } && context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
             blocked = { carryOut(steps, you, saidFirst, fromModel) }
             val unlock = t("Unlock your phone to continue.", "চালিয়ে যেতে ফোন আনলক করুন।")

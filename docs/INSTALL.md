@@ -84,6 +84,17 @@ Set up whichever you like. They all work together.
 | A button on the home screen | Long-press the home screen → Widgets → Nova |
 | A headset's voice button | Works once Nova is chosen when Android asks |
 
+**Songs**
+
+| Say | What happens |
+|---|---|
+| "Play Shape of You on Spotify" | Spotify is asked to play it. If it only shows results, the full version presses the best one |
+| "Open YouTube, search for Shape of You and play it" | Full version with **Screen control** on: the best match plays. Standard version: the results open and you tap one, because YouTube lets other apps search but not play |
+| "Pause", "Resume", "Next song", "Stop" | Controls whatever is playing |
+| "Pause Spotify", "Resume Spotify" | Controls that app |
+
+Spotify decides what its free accounts may play on request.
+
 **Hands-free tips**
 
 - In English, say it in one go: "Nova, turn on the torch". In Bangla, call "Nova", wait for the sound, then speak.
@@ -98,7 +109,7 @@ These are under Nova → Settings → **Nova may use**. A full point means allow
 
 - **Texts**: lets Nova send texts itself, always after asking "Send it?".
 - **Do Not Disturb** and **Brightness**.
-- **Screen control** (full version only): "go back", "scroll down", "tap Send", "take a screenshot".
+- **Screen control** (full version only): plays the first match for "play … on YouTube" without a tap, and does "go back", "scroll down", "tap Send", "take a screenshot".
 - **Read alerts** (full version only): "read my notifications".
 
 If Android says **Restricted setting**, open the phone's Settings → Apps → Nova, tap the three dots at the top right and choose **Allow restricted settings**, then try again. Android does this to every app from outside the Play Store.

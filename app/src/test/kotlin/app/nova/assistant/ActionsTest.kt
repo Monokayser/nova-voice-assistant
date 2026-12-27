@@ -222,6 +222,46 @@ class ActionsTest {
     }
 
     @Test
+    fun songsPlayInTheAppThatWasNamed() {
+        PretendPhone.install("YouTube", "com.google.android.youtube")
+        PretendPhone.install("Spotify", "com.spotify.music")
+        val tapped = say("open youtube, search for shape of you and play it")
+        PretendPhone.opened()!!.let {
+            assertEquals("com.google.android.youtube", it.`package`)
+            assertEquals("shape of you", it.getStringExtra("query"))
+        }
+        assertTrue("Must say when the owner has to tap", tapped.text.contains("Tap", ignoreCase = true))
+        say("play shape of you by ed sheeran on spotify")
+        PretendPhone.opened()!!.let {
+            assertEquals(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH, it.action)
+            assertEquals("com.spotify.music", it.`package`)
+            assertEquals("shape of you", it.getStringExtra(MediaStore.EXTRA_MEDIA_TITLE))
+            assertEquals("ed sheeran", it.getStringExtra(MediaStore.EXTRA_MEDIA_ARTIST))
+        }
+        say("search spotify for lofi")
+        assertEquals("https://open.spotify.com/search/lofi", PretendPhone.opened()!!.dataString)
+    }
+
+    @Test
+    fun playbackIsControlledByVoice() {
+        PretendPhone.install("Spotify", "com.spotify.music")
+        for (order in listOf("pause", "stop the music", "next song", "resume", "pause spotify")) assertFalse(order, say(order).failed)
+        assertFalse("Without a play button of its own, the app is opened", say("resume spotify").failed)
+        assertEquals("com.spotify.music", PretendPhone.opened()!!.component!!.packageName)
+        assertTrue("A player that isn't installed is offered, not pretended", say("pause deezer").ask != null)
+    }
+
+    /** "Stop" while a song is on is about the song. */
+    @Test
+    fun stopMeansTheMusicWhenMusicIsOn() {
+        shadowOf(app.getSystemService(android.media.AudioManager::class.java)).setIsMusicActive(true)
+        app.assistant.calledWith(listOf("stop"))
+        app.assistant.begin()
+        PretendPhone.settle("the music to stop") { app.assistant.state.value.turns.lastOrNull()?.nova == "Paused." }
+        app.assistant.clear()
+    }
+
+    @Test
     fun remindersFireOnceAndAreRemoved() {
         val reply = say("remind me to pay rent tomorrow at 9 am")
         assertTrue(reply.text, reply.text.contains("tomorrow at 9 AM", ignoreCase = true))

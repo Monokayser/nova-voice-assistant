@@ -383,7 +383,7 @@ internal val groups = listOf(
     ),
     Group(
         R.drawable.ic_music, "Media", "গান",
-        listOf("Open YouTube", "Play Rabindra Sangeet on YouTube", "Pause the music", "Next song", "Take a selfie", "Search for cheap flights to Dubai"),
+        listOf("Open YouTube", "Play Rabindra Sangeet on YouTube", "Play lofi on Spotify", "Pause the music", "Next song", "Take a selfie", "Search for cheap flights to Dubai"),
         listOf("ইউটিউব খোলো", "ইউটিউবে রবীন্দ্রসংগীত চালাও", "গান বন্ধ করো", "পরের গান", "সেলফি তোলো", "গুগলে মোবাইলের দাম সার্চ করো"),
     ),
     Group(

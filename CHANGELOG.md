@@ -8,6 +8,9 @@ Dates are year-month-day. Versions follow [Semantic Versioning](https://semver.o
 - Hands-free: say just "Nova" as well as "Hey Nova", even with the screen off.
 - Say the command in the same breath: "Nova, set a timer for ten minutes". In Bangla, call Nova first and speak after the sound.
 - The first start offers to switch hands-free on.
+- Songs in one sentence: "Open YouTube, search for Shape of You and play it", "Play Numb on Spotify".
+- Playback by app: "Pause Spotify", "Resume Spotify", "Next song on Spotify". While music is on, plain "Stop" stops the music.
+- The full version presses the best YouTube or Spotify result by itself.
 
 ### Changed
 - When a private command needs the phone unlocked, Nova says so aloud.

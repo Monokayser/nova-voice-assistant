@@ -1,47 +1,50 @@
 package app.nova.assistant.actions
 
 import android.Manifest
-import kotlinx.coroutines.delay
-import java.time.format.TextStyle
-import java.time.DayOfWeek
-import app.nova.assistant.R
-import androidx.annotation.DrawableRes
-import android.widget.Toast
-import android.provider.CallLog
-import android.content.res.Resources
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.location.Location
 import android.location.LocationManager
 import android.media.AudioManager
+import android.media.session.MediaController
+import android.media.session.MediaSessionManager
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.provider.AlarmClock
 import android.provider.CalendarContract
+import android.provider.CallLog
 import android.provider.MediaStore
+import android.provider.Settings as PhoneSettings
 import android.provider.Settings.System as SystemSettings
 import android.telecom.TelecomManager
 import android.telephony.SmsManager
 import android.telephony.TelephonyManager
+import android.text.format.DateFormat
 import android.view.KeyEvent
+import android.widget.Toast
+import androidx.annotation.DrawableRes
+import androidx.core.text.util.LocalePreferences
+import app.nova.assistant.R
 import app.nova.assistant.nova
 import app.nova.assistant.online.Lookup
 import app.nova.assistant.online.isOnline
 import app.nova.assistant.service.ControlService
 import app.nova.assistant.service.NotificationReader
 import app.nova.assistant.service.isFull
-import app.nova.core.Matcher
 import app.nova.core.Bangla
 import app.nova.core.Bias
 import app.nova.core.CameraMode
@@ -51,6 +54,7 @@ import app.nova.core.Command
 import app.nova.core.Day
 import app.nova.core.Lang
 import app.nova.core.Level
+import app.nova.core.Matcher
 import app.nova.core.MediaAction
 import app.nova.core.Panel
 import app.nova.core.RingerMode
@@ -58,20 +62,20 @@ import app.nova.core.ScreenAction
 import app.nova.core.Text
 import app.nova.core.Times
 import app.nova.core.Translit
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.withTimeoutOrNull
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.time.temporal.JulianFields
-import android.text.format.DateFormat
-import androidx.core.text.util.LocalePreferences
 import java.util.Locale
 import kotlin.math.pow
 import kotlin.math.roundToInt
-import android.provider.Settings as PhoneSettings
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** A button shown under a reply. */
 data class ReplyButton(val label: String, val intent: Intent)
@@ -156,7 +160,7 @@ class Executor(private val context: Context, val people: People = People(context
         is Command.Flashlight -> flashlight(command.on)
         is Command.Volume -> volume(command.level)
         is Command.Brightness -> brightness(command.level)
-        is Command.Media -> media(command.action)
+        is Command.Media -> media(command)
         is Command.Play -> play(command)
         is Command.OpenPanel -> panel(command)
         is Command.Ringer -> ringer(command.mode)
@@ -638,16 +642,39 @@ class Executor(private val context: Context, val people: People = People(context
 
     // ---- Media ----
 
-    private fun media(action: MediaAction): Reply {
+    /** The package behind a player's spoken name, or null when it is not on this phone. */
+    private fun player(name: String): String? = (players[name] ?: apps.find(name)?.packageName)?.takeIf { it.isNotEmpty() && apps.has(it) }
+
+    /** What [target] is playing. Android only shares this with apps that may read notifications. */
+    private fun session(target: String): MediaController? = runCatching {
+        context.getSystemService(MediaSessionManager::class.java)
+            .getActiveSessions(ComponentName(context, NotificationReader::class.java)).firstOrNull { it.packageName == target }
+    }.getOrNull()
+
+    private fun media(command: Command.Media): Reply {
+        val action = command.action
         val key = when (action) {
             MediaAction.PLAY -> KeyEvent.KEYCODE_MEDIA_PLAY
             MediaAction.PAUSE -> KeyEvent.KEYCODE_MEDIA_PAUSE
             MediaAction.NEXT -> KeyEvent.KEYCODE_MEDIA_NEXT
             MediaAction.PREVIOUS -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
         }
+        val target = command.app?.let { player(it) ?: return openApp(it) }
         app.speaker.releaseFocus()
-        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
-        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
+        val session = target?.let(::session)
+        when {
+            session != null -> session.transportControls.run {
+                when (action) {
+                    MediaAction.PLAY -> play()
+                    MediaAction.PAUSE -> pause()
+                    MediaAction.NEXT -> skipToNext()
+                    MediaAction.PREVIOUS -> skipToPrevious()
+                }
+            }
+            // A plain play button goes to whatever played last, so hand it to the player that was named.
+            target != null && action == MediaAction.PLAY -> if (!press(key, target)) return openApp(command.app.orEmpty())
+            else -> for (step in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) audio.dispatchMediaKeyEvent(KeyEvent(step, key))
+        }
         return Reply(
             when (action) {
                 MediaAction.PLAY -> t("Playing.", "চালাচ্ছি।")
@@ -659,23 +686,48 @@ class Executor(private val context: Context, val people: People = People(context
         )
     }
 
+    /** Presses a headset button for one app only. */
+    private fun press(key: Int, target: String): Boolean {
+        val button = Intent(Intent.ACTION_MEDIA_BUTTON).setPackage(target)
+        val receiver = context.packageManager.queryBroadcastReceivers(button, 0).firstOrNull()?.activityInfo ?: return false
+        return runCatching {
+            for (step in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+                context.sendBroadcast(Intent(button).setClassName(target, receiver.name).putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(step, key)))
+            }
+        }.isSuccess
+    }
+
     private fun play(command: Command.Play): Reply {
         val query = command.query
-        val saying = t("Looking for $query.", "$query খুঁজছি।")
-        val web = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=${Uri.encode(query)}"))
-        fun search(packageName: String?) = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
-            .setPackage(packageName)
-            .putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
-            .putExtra(android.app.SearchManager.QUERY, query)
-        val attempts = when (command.app) {
-            "youtube" -> listOf(Intent(Intent.ACTION_SEARCH).setPackage("com.google.android.youtube").putExtra("query", query), web)
-            "youtube music" -> listOf(search("com.google.android.apps.youtube.music"), web)
-            "spotify" -> listOf(search("com.spotify.music"), Intent(Intent.ACTION_VIEW, Uri.parse("https://open.spotify.com/search/${Uri.encode(query)}")))
-            "play store", "google play" -> listOf(Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=${Uri.encode(query)}")))
-            null -> listOf(search(null), web)
-            else -> listOf(search(apps.find(command.app.orEmpty())?.packageName?.ifEmpty { null }), web)
+        val link = Uri.encode(query)
+        val web = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=$link"))
+        fun ask(packageName: String?) = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).setPackage(packageName).putExtra(SearchManager.QUERY, query).apply {
+            // "Shape of You by Ed Sheeran": players find the right one more often when told which part is which.
+            val parts = Regex("^(.+?) by (.+)$", RegexOption.IGNORE_CASE).find(query)
+            if (parts == null) putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
+            else putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/audio").putExtra(MediaStore.EXTRA_MEDIA_TITLE, parts.groupValues[1]).putExtra(MediaStore.EXTRA_MEDIA_ARTIST, parts.groupValues[2])
         }
-        return if (attempts.any(::launch)) Reply(saying, leaves = true) else noApp()
+        val youtube = Intent(Intent.ACTION_SEARCH).setPackage(YOUTUBE).putExtra("query", query)
+        val spotify = Intent(Intent.ACTION_VIEW, Uri.parse("https://open.spotify.com/search/$link"))
+        val target = command.app?.let(::player)
+        val attempts = when (command.app) {
+            "youtube" -> listOf(youtube, web)
+            "youtube music" -> listOf(if (command.start) ask(YOUTUBE_MUSIC) else Intent(Intent.ACTION_VIEW, Uri.parse("https://music.youtube.com/search?q=$link")), web)
+            "spotify" -> if (command.start) listOf(ask(SPOTIFY), spotify) else listOf(Intent(spotify).setPackage(SPOTIFY), spotify)
+            "play store", "google play" -> listOf(Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=$link")))
+            null -> listOf(ask(null), web)
+            else -> listOf(ask(target ?: return openApp(command.app.orEmpty())), web)
+        }
+        if (!attempts.any(::launch)) return noApp()
+        val searching = t("Looking for $query.", "$query খুঁজছি।")
+        if (!command.start || target == null) return Reply(searching, leaves = true)
+        val hands = ControlService.active
+        // YouTube only ever shows its results to other apps, so somebody has to press the first one.
+        if (hands == null) return Reply(if (target == YOUTUBE) t("Here's $query. Tap the one you want.", "এই যে $query। যেটা চান সেটায় চাপুন।") else searching, leaves = true)
+        hands.playResult(target, query, timed = target == YOUTUBE, playing = { target != YOUTUBE && audio.isMusicActive }) {
+            Toast.makeText(context, t("Tap the one you want.", "যেটা চান সেটায় চাপুন।"), Toast.LENGTH_LONG).show()
+        }
+        return Reply(t("Playing $query.", "$query চালাচ্ছি।"), leaves = true)
     }
 
     private fun camera(mode: CameraMode): Reply {
@@ -894,6 +946,11 @@ class Executor(private val context: Context, val people: People = People(context
     }
 
     companion object {
+        private const val YOUTUBE = "com.google.android.youtube"
+        private const val YOUTUBE_MUSIC = "com.google.android.apps.youtube.music"
+        private const val SPOTIFY = "com.spotify.music"
+        private val players = mapOf("youtube" to YOUTUBE, "youtube music" to YOUTUBE_MUSIC, "spotify" to SPOTIFY)
+
         /** "every day", "every Monday and Friday". */
         fun repeating(days: Set<DayOfWeek>, lang: Lang): String {
             val names = days.sorted().map { it.getDisplayName(TextStyle.FULL, if (lang == Lang.BN) Locale.forLanguageTag("bn-BD") else Locale.ENGLISH) }

@@ -89,8 +89,12 @@ class Bangla(
         val pause = rx("^(?:গান|মিউজিক|ভিডিও)(?:টা)? (?:বন্ধ|থামাও|পজ|পস)(?: করো| করুন)?$|^পজ করো$")
         val next = rx("^পরের (?:গান|ভিডিও|টা)(?:টা)?(?: (?:চালাও|দাও|বাজাও))?$|^নেক্সট(?: গান)?$")
         val previous = rx("^আগের (?:গান|ভিডিও|টা)(?:টা)?(?: (?:চালাও|দাও|বাজাও))?$")
-        val resume = rx("^(?:একটা )?(?:গান|মিউজিক) (?:চালাও|বাজাও|শোনাও|ছাড়ো|চালু করো)$")
-        val playOn = rx("^(ইউটিউব|স্পটিফাই|youtube|spotify)(?:ে|-এ| এ)?\\s+(.+?)\\s+(?:চালাও|বাজাও|দেখাও|শোনাও|ছাড়ো|সার্চ করো|খোঁজো|খুঁজে দাও)$")
+        val resume = rx("^(?:একটা )?(?:গান|মিউজিক) (?:চালাও|বাজাও|শোনাও|ছাড়ো|চালু করো|আবার চালাও|আবার চালু করো|চালিয়ে যাও)$|^আবার (?:গান )?(?:চালাও|বাজাও|চালু করো)$|^রিজিউম(?: করো)?$")
+        const val PLAY = "(?:চালাও|বাজাও|শোনাও|ছাড়ো|চালিয়ে দাও)"
+        const val FIND = "(?:সার্চ করো|খোঁজো|খুঁজে দাও|সার্চ দাও)"
+        val playOn = rx("^(ইউটিউব|স্পটিফাই|youtube|spotify)(?:য়ে|য়ে|তে|ে|-এ| এ)?(?: (?:খুলে|খোলো(?: আর| এবং)?|ওপেন করে))?\\s+(.+?)\\s+(?:(?:সার্চ করে|খুঁজে|সার্চ দিয়ে) )?(?:$PLAY|দেখাও)$")
+        val searchOn = rx("^(ইউটিউব|স্পটিফাই|youtube|spotify)(?:য়ে|য়ে|তে|ে|-এ| এ)?(?: (?:খুলে|খোলো(?: আর| এবং)?|ওপেন করে))?\\s+(.+?)\\s+$FIND$")
+        val mediaIn = rx("^(ইউটিউব|স্পটিফাই|youtube|spotify)(?:ের|র)?\\s+(পরের গান|নেক্সট|আবার চালাও|(?:থামাও|থামান|পজ|পস|গান বন্ধ|গান থামাও)(?: করো| করুন)?)$")
         val play = rx("^(.+?)\\s+(?:বাজাও|শোনাও|গান চালাও|গান ছাড়ো)$")
 
         val notesRead = rx("^(?:আমার )?নোট(?:গুলো|গুলি|স)? (?:পড়ো|দেখাও|পড়ে শোনাও|শোনাও)$")
@@ -310,6 +314,11 @@ class Bangla(
             }
         }
         if (battery.containsMatchIn(t)) return Command.TellBattery
+        mediaIn.find(t)?.let { m ->
+            val what = m.groupValues[2]
+            val action = if (what.startsWith("পরের") || what.startsWith("নে")) MediaAction.NEXT else if (what.startsWith("আবার")) MediaAction.PLAY else MediaAction.PAUSE
+            return Command.Media(action, player(m.groupValues[1]))
+        }
         when {
             pause.matches(t) -> return Command.Media(MediaAction.PAUSE)
             next.matches(t) -> return Command.Media(MediaAction.NEXT)
@@ -319,11 +328,11 @@ class Bangla(
         return null
     }
 
+    private fun player(name: String) = if (name.startsWith("ইউ") || name.startsWith("y", true)) "youtube" else "spotify"
+
     private fun rest(t: String): Command {
-        playOn.find(t)?.let { m ->
-            val app = if (m.groupValues[1].startsWith("ইউ") || m.groupValues[1].startsWith("y", true)) "youtube" else "spotify"
-            return Command.Play(m.groupValues[2], app)
-        }
+        playOn.find(t)?.let { return Command.Play(it.groupValues[2], player(it.groupValues[1])) }
+        searchOn.find(t)?.let { return Command.Play(it.groupValues[2], player(it.groupValues[1]), start = false) }
         play.find(t)?.let { return Command.Play(it.groupValues[1]) }
         when {
             selfie.containsMatchIn(t) -> return Command.Camera(CameraMode.SELFIE)

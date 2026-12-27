@@ -26,7 +26,7 @@ Created by **S. M. Monowar Kayser**
 | Calls and messages | "Call Mum" · "Text Rahim I'm on my way" · "Send a WhatsApp message to Sara" |
 | Time | "Set an alarm for 6:30 every weekday" · "Remind me to pay rent tomorrow at 9" |
 | The phone | "Turn on the torch" · "Volume 40" · "Silent mode" · "Open the camera" |
-| Media and places | "Play lofi on YouTube" · "Next song" · "Take me to the airport" |
+| Media and places | "Open YouTube and play lofi" · "Play lofi on Spotify" · "Pause Spotify" · "Next song" · "Take me to the airport" |
 | Answers | "Will it rain tomorrow?" · "Who was Begum Rokeya?" · "What's on my calendar?" |
 | Notes and routines | "Take a note" · "Good night", which can run several commands at once |
 

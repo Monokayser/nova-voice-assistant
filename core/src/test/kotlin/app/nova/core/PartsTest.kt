@@ -85,4 +85,19 @@ class PartsTest {
         for ((bangla, latin) in listOf("রহিম" to "Rahman", "রিমা" to "Rumi", "করিম" to "Kamrul", "সুমন" to "Simin", "হাসান" to "Hossain"))
             assertTrue("$bangla is not $latin", Matcher.score(bangla, latin) < 0.85)
     }
+
+    @Test fun picksTheRightSearchResult() {
+        val youtube = listOf(
+            Results.Line("despacito", 0.05f), Results.Line("despacito lyrics", 0.14f),
+            Results.Line("Sponsored - Learn guitar in 5 minutes - Play video", 0.2f),
+            Results.Line("Top 10 songs - 12 minutes - 4M views - play video", 0.3f),
+            Results.Line("Luis Fonsi - Despacito ft. Daddy Yankee - 4 minutes, 42 seconds - 8B views - play video", 0.6f),
+            Results.Line("Despacito cover - 3 minutes - play video", 0.9f),
+        )
+        assertEquals(4, Results.best("despacito", youtube, timed = true))
+        assertEquals("Another alphabet: the first real video", 3, Results.best("রবীন্দ্রসংগীত", youtube, timed = true))
+        val spotify = listOf(Results.Line("shape of you", 0.06f), Results.Line("Songs", 0.15f), Results.Line("Shape of You", 0.25f), Results.Line("Song • Ed Sheeran", 0.27f))
+        assertEquals(2, Results.best("shape of you by ed sheeran", spotify, timed = false))
+        assertNull(Results.best("shape of you", spotify.take(2), timed = false))
+    }
 }

@@ -42,8 +42,17 @@ class English(
         val remind = rx("^(?:remind me|(?:set|create|add|make)\\s+(?:an?\\s+)?(?:new\\s+)?reminder)\\b\\s*(.*)$")
         val remindLead = rx("^(?:to|about|that|for|of)\\s+")
 
-        val searchOn = rx("^(?:search|find|look up)\\s+(?:on\\s+)?(youtube|spotify|play store|google play)\\s+(?:for\\s+)?(.+)$")
-        val searchIn = rx("^(?:search|find|look up)\\s+(?:for\\s+)?(.+)\\s+(?:on|in)\\s+(youtube|spotify)$")
+        const val MUSIC = "(?:the |this |my )?(?:music|song|songs|track|video|audio|playback|podcast)"
+        const val PLAYERS = "you ?tube music|you ?tube|spotify|sound ?cloud|vlc|deezer|gaana|apple music|amazon music|(?:jio ?)?saavn|tidal"
+
+        /** "and play it", "then play the first one": the search is only a step on the way to playing. */
+        const val PLAY_IT = "(?:[, ]+(?:(?:and|then|and then)\\s+)?(?:play|start)(?:\\s+(?:it|that|this|them|one|(?:the |that )?(?:first|top)(?: (?:one|result|song|video))?|(?:the |that )?(?:song|video|music)))?)"
+        val openAndPlay = rx("^(?:open|launch|start|go to)(?: up)?\\s+(?:the\\s+)?($PLAYERS)(?: app)?[, ]+(?:(?:and|then|and then)\\s+)?(search(?:\\s+for)?|find|look up|look for|play|put on)\\s+(?:me\\s+)?(?:some\\s+|the song\\s+|the video\\s+)?(.+?)($PLAY_IT)?$")
+        val searchOnAndPlay = rx("^(?:search|find|look up)\\s+(?:on\\s+)?($PLAYERS)\\s+(?:for\\s+)?(.+?)$PLAY_IT$")
+        val searchInAndPlay = rx("^(?:search|find|look up)\\s+(?:for\\s+)?(.+?)\\s+(?:on|in)\\s+($PLAYERS)$PLAY_IT$")
+        val mediaIn = rx("^(pause|stop|resume|continue|unpause|play|next|skip|previous)(?:\\s+$MUSIC)?(?:\\s+(?:on|in|from))?\\s+(?:the\\s+)?($PLAYERS)(?:\\s+(?:app|music|song|video|again))?$")
+        val searchOn = rx("^(?:search|find|look up)\\s+(?:on\\s+)?($PLAYERS|play store|google play)\\s+(?:for\\s+)?(.+)$")
+        val searchIn = rx("^(?:search|find|look up)\\s+(?:for\\s+)?(.+)\\s+(?:on|in)\\s+($PLAYERS)$")
         val search = rx("^(?:search the (?:web|internet) for|search google for|search for|search|google|look up)\\s+(.+)$")
 
         val addEvent = rx("^(?:add|create|schedule|set up|make|book)\\s+(?:an?\\s+)?(?:new\\s+)?(?:calendar\\s+)?((?:\\p{L}+\\s+){0,2}?)(event|meeting|appointment)\\b\\s*(.*)$")
@@ -78,12 +87,11 @@ class English(
 
         val ringer = rx("^(?:(?:turn on|switch to|enable|set|put|go)\\s+)?(?:(?:my|the)\\s+)?(?:phone\\s+)?(?:(?:to|on|in)\\s+)?(silent|vibrate|vibration|ring|ringer|normal|loud)(?:\\s+mode)?$")
 
-        const val MUSIC = "(?:the |this |my )?(?:music|song|songs|track|video|audio|playback|podcast)"
         val pause = rx("^(?:pause|pause (?:it|$MUSIC)|stop $MUSIC|stop playing(?: $MUSIC)?)$")
         val resume = rx("^(?:play|resume|unpause|continue|(?:resume|continue|play|start)(?: playing)?(?: some)? $MUSIC|continue playing|keep playing)$")
         val next = rx("^(?:next|skip|(?:play )?(?:the )?next(?: one| $MUSIC)?|skip (?:it|this|$MUSIC)|next (?:song|track|video))$")
         val previous = rx("^(?:previous|(?:play )?(?:the )?(?:previous|last)(?: one| (?:song|track|video))|go back (?:a|one) (?:song|track)|previous (?:song|track))$")
-        val play = rx("^(?:play|watch|listen to|put on)\\s+(?:me\\s+)?(?:some\\s+|the song\\s+|the video\\s+)?(.+?)(?:\\s+(?:on|in|from|using|with)\\s+(youtube music|youtube|spotify|soundcloud|vlc|deezer|gaana))?$")
+        val play = rx("^(?:play|watch|listen to|put on)\\s+(?:me\\s+)?(?:some\\s+|the song\\s+|the video\\s+)?(.+?)(?:\\s+(?:on|in|from|using|with)\\s+($PLAYERS))?$")
 
         val showAlarms = rx("^(?:what|which) alarms? (?:do i have|have i|are|is)\\b.*$|^(?:do i have|are there) any alarms?.*$|^(?:show|list|open|see|check|cancel|delete|remove|turn off|stop|what are|edit)\\s+(?:me\\s+)?(?:all\\s+)?(?:my\\s+|the\\s+)?alarms?$|^(?:cancel|delete|remove|turn off)\\s+(?:my\\s+|the\\s+)?.*\\balarm$")
         val showTimers = rx("^(?:show|list|open|see|check|cancel|delete|remove|turn off|stop|pause|end|clear|how (?:much time|long) (?:is )?(?:left|remaining) (?:on|in)|what are)\\s+(?:me\\s+)?(?:all\\s+)?(?:my\\s+|the\\s+)?(?:.+\\s+)?timers?$")
@@ -178,12 +186,36 @@ class English(
         if (afterWake.isBlank()) return Command.SmallTalk(Chat.GREETING)
         text = afterWake.replace(polite, "").ifBlank { afterWake }
 
+        song(text)?.let { return it }
         text.split(thenJoin).takeIf { it.size > 1 }?.map(::one)?.let { steps ->
             if (steps.all(::understood)) return Command.Several(steps)
         }
         val whole = one(text)
         if (!carriesText(whole)) several(text)?.let { return it }
         return whole
+    }
+
+    private fun player(name: String) = name.lowercase().replace("you tube", "youtube").replace("sound cloud", "soundcloud").replace("jio saavn", "jiosaavn")
+
+    /** "Open Spotify, search for Shape of You and play it" is one wish, not three. */
+    private fun song(text: String): Command? {
+        val s = text.replace(politeEnd, "").trim().trimEnd('?', '!', '.')
+        openAndPlay.find(s)?.let { m ->
+            val (app, verb, what, playIt) = m.destructured
+            return Command.Play(what.trimEnd(','), player(app), start = playIt.isNotEmpty() || verb.startsWith("p", true))
+        }
+        searchOnAndPlay.find(s)?.let { return Command.Play(it.groupValues[2].trimEnd(','), player(it.groupValues[1])) }
+        searchInAndPlay.find(s)?.let { return Command.Play(it.groupValues[1], player(it.groupValues[2])) }
+        mediaIn.find(s)?.let { m ->
+            val action = when (m.groupValues[1].lowercase()) {
+                "pause", "stop" -> MediaAction.PAUSE
+                "next", "skip" -> MediaAction.NEXT
+                "previous" -> MediaAction.PREVIOUS
+                else -> MediaAction.PLAY
+            }
+            return Command.Media(action, player(m.groupValues[2]))
+        }
+        return null
     }
 
     private fun several(text: String): Command? {
@@ -244,8 +276,8 @@ class English(
         }
         message(t)?.let { return it }
 
-        searchOn.find(t)?.let { return Command.Play(it.groupValues[2], it.groupValues[1].lowercase()) }
-        searchIn.find(t)?.let { return Command.Play(it.groupValues[1], it.groupValues[2].lowercase()) }
+        searchOn.find(t)?.let { return Command.Play(it.groupValues[2], player(it.groupValues[1]), start = false) }
+        searchIn.find(t)?.let { return Command.Play(it.groupValues[1], player(it.groupValues[2]), start = false) }
         if (!near.matches(t)) search.find(t)?.let { return Command.WebSearch(it.groupValues[1]) }
 
         addEvent.find(t)?.let { m ->
@@ -393,7 +425,7 @@ class English(
                 return Command.Call(who, speaker)
             }
         }
-        play.find(s)?.let { return Command.Play(it.groupValues[1], it.groupValues[2].lowercase().orNull()) }
+        play.find(s)?.let { return Command.Play(it.groupValues[1], player(it.groupValues[2]).orNull()) }
         return null
     }
 
