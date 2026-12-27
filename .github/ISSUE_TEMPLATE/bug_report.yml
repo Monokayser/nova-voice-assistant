@@ -1,0 +1,25 @@
+name: Something doesn't work
+description: A command, screen or installation problem
+labels: [bug]
+body:
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: Pixel 8, Android 16
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Nova version
+      description: At the bottom of Settings. Say if it is the full edition.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you say or tap, and what happened?
+      description: For installation problems, copy the phone's message word for word. Leave out names, numbers and other private details.
+    validations:
+      required: true

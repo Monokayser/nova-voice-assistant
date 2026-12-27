@@ -1,0 +1,5 @@
+<resources>
+    <string name="control_name">Nova স্ক্রিন নিয়ন্ত্রণ</string>
+    <string name="control_description">মুখে বলে পেছনে যাওয়া, স্ক্রল, বাটন চাপা, লেখা ও স্ক্রিনশট নেওয়া যায়। শুধু আপনার নির্দেশ পালনের সময় Nova স্ক্রিন দেখে; কিছু জমা রাখে না বা পাঠায় না।</string>
+    <string name="reader_name">Nova নোটিফিকেশন পাঠক</string>
+</resources>

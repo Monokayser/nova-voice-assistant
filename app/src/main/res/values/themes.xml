@@ -1,0 +1,17 @@
+<resources>
+    <color name="ink">#000000</color>
+    <color name="window">#FFFFFF</color>
+    <style name="Nova" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <style name="Nova.Overlay">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <!-- The light fades in by itself; a sliding window would move it. -->
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>

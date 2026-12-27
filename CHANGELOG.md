@@ -1,0 +1,28 @@
+# Changelog
+
+Dates are year-month-day. Versions follow [Semantic Versioning](https://semver.org).
+
+## 1.3.0 (2026-12-28)
+
+### Added
+- Times follow the phone's 12 or 24-hour setting, and weather its preferred temperature unit.
+- Routines can be edited.
+- Settings shows the version, author, credits and licences.
+
+### Fixed
+- An unreadable calendar is reported instead of being called empty.
+- Whole-day calendar events appear only on their own day.
+- A long text counts as sent only when every part was sent.
+- A contact added a moment ago is found.
+- Repeating alarms name their days.
+- Deleting in the lists needs a second tap.
+
+## 1.2 (2026-12-27)
+
+- Two editions: standard, which installs from a file, and full, for installation over USB.
+- New look with its own typeface, icons and point displays.
+- A USB installer that explains why a phone refused.
+
+## 1.1 and 1.0 (2026-12)
+
+- First versions: English and Bangla commands, offline English recognition, "Hey Nova", reminders, notes and routines.

@@ -1,0 +1,22 @@
+# Build output
+.gradle/
+.kotlin/
+build/
+*.apk
+*.aab
+releases/
+
+# This machine only
+local.properties
+install-result.txt
+.idea/
+*.iml
+__pycache__/
+
+# Signing key: back it up somewhere safe, never publish it
+signing/
+*.jks
+*.keystore
+
+# Spoken test clips, made on Windows by core/src/test/make-audio.ps1
+core/src/test/audio/

@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name" translatable="false">Nova</string>
+    <string name="channel_reminders">Reminders</string>
+    <string name="channel_listening">Listening for “Hey Nova”</string>
+    <string name="channel_wake">“Hey Nova” heard</string>
+    <string name="reminder_from_nova">Reminder</string>
+    <string name="wake_on">Listening for “Hey Nova”</string>
+    <string name="wake_on_detail">Sound stays on this phone</string>
+    <string name="wake_heard">I\'m listening</string>
+    <string name="wake_heard_detail">Tap to speak</string>
+    <string name="wake_resume">“Hey Nova” is paused</string>
+    <string name="wake_resume_detail">Tap to turn it back on</string>
+    <string name="turn_off">Turn off</string>
+    <string name="shortcut_talk">Talk to Nova</string>
+</resources>

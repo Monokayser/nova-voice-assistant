@@ -1,0 +1,5 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="talk" android:enabled="true" android:icon="@drawable/ic_nova" android:shortcutShortLabel="@string/shortcut_talk">
+        <intent android:action="android.intent.action.ASSIST" android:targetPackage="app.nova.assistant" android:targetClass="app.nova.assistant.ui.AssistActivity" />
+    </shortcut>
+</shortcuts>

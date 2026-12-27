@@ -1,0 +1,5 @@
+<resources>
+    <string name="control_name">Nova screen control</string>
+    <string name="control_description">Lets you go back, scroll, tap buttons, type and take screenshots by voice. Nova looks at the screen only while carrying out a command you give, and does not store or send what is on it.</string>
+    <string name="reader_name">Nova notification reader</string>
+</resources>

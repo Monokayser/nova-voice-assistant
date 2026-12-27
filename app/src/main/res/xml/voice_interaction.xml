@@ -1,0 +1,6 @@
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:recognitionService="app.nova.assistant.service.NovaRecognitionService"
+    android:sessionService="app.nova.assistant.service.NovaSessionService"
+    android:settingsActivity="app.nova.assistant.ui.MainActivity"
+    android:supportsAssist="true"
+    android:supportsLaunchVoiceAssistFromKeyguard="true" />
