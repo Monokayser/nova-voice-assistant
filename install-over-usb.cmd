@@ -25,11 +25,11 @@ echo.
 set "FULL="
 set "STANDARD="
 rem The newest of each, by date.
-for /f "delims=" %%f in ('dir /b /od "%HERE%Nova-*.apk" 2^>nul') do (
+for /f "delims=" %%f in ('dir /b /od "%HERE%Nova*.apk" 2^>nul') do (
   echo %%f| findstr /i /c:"-full.apk" >nul && set "FULL=%%f" || set "STANDARD=%%f"
 )
 if not defined FULL (
-  echo   Nova-...-full.apk is missing. Keep it in the same folder as this file.
+  echo   Nova-full.apk is missing. Keep it in the same folder as this file.
   goto end
 )
 call "%ADB%" version >nul 2>&1

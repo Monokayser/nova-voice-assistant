@@ -13,7 +13,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -112,13 +111,15 @@ fun Home(state: AssistantState, assistant: Assistant, typeNow: Int, onCommands: 
         else -> seen?.show
     }
     val level by assistant.loudness.collectAsStateWithLifecycle()
+    // A phone held sideways has no height to spare, so the display moves beside the words.
+    val sideways = LocalConfiguration.current.let { it.screenHeightDp < 480 && it.screenWidthDp > it.screenHeightDp }
 
     @Composable
     fun Screen(modifier: Modifier = Modifier) = Display(show, state.phase, { level }, modifier, inviting = offer == null && turns.isEmpty(), above = 52.dp)
 
     @Composable
-    fun Words() = Column(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth().heightIn(min = if (question != null && question.choices.any { iconFor(it) == null }) 72.dp else 104.dp), contentAlignment = Alignment.TopCenter) {
+    fun Words() = Column(Modifier.fillMaxWidth().padding(top = if (sideways) 12.dp else 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().heightIn(min = if (sideways) 48.dp else if (question != null && question.choices.any { iconFor(it) == null }) 72.dp else 104.dp), contentAlignment = Alignment.Center) {
             when {
                 offer != null -> Say(phrase(offer, torch, LocalContext.current).let { tr("“$it”", "“$it”") })
                 state.partial.isNotEmpty() -> Say(state.partial)
@@ -131,7 +132,7 @@ fun Home(state: AssistantState, assistant: Assistant, typeNow: Int, onCommands: 
         }
         val quiet = state.partial.isEmpty() && state.hint == null && !listening && offer == null
         if (quiet && turns.size > 1) PageMarks(turns.size, pager.currentPage)
-        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 60.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().padding(vertical = if (sideways) 0.dp else 8.dp).heightIn(min = 60.dp), contentAlignment = Alignment.Center) {
             when {
                 question != null && question.choices.isNotEmpty() -> Choices(question.choices) { assistant.submit(it) }
                 listening -> Where(state.engine)
@@ -144,22 +145,20 @@ fun Home(state: AssistantState, assistant: Assistant, typeNow: Int, onCommands: 
     @Composable
     fun Controls() {
         if (typing) TypeBar({ typing = false }, assistant::submit) else Row(
-            Modifier.widthIn(max = 460.dp).fillMaxWidth().padding(horizontal = 26.dp).padding(top = 6.dp, bottom = 22.dp),
+            Modifier.widthIn(max = 460.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 24.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            IconButton(R.drawable.ic_keyboard, tr("Type instead", "লিখে জানান"), size = 56.dp) { assistant.silence(keepQuestion = true); typing = true }
+            IconButton(R.drawable.ic_keyboard, tr("Type instead", "লিখে জানান"), size = 56.dp, glass = true) { assistant.silence(keepQuestion = true); typing = true }
             TalkButton(state.phase, state.live, assistant::toggle)
-            IconButton(R.drawable.ic_grid, tr("What you can say", "যা যা বলা যায়"), size = 56.dp, onClick = onCommands)
+            IconButton(R.drawable.ic_grid, tr("What you can say", "যা যা বলা যায়"), size = 56.dp, glass = true, onClick = onCommands)
         }
     }
 
-    Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
-        // A phone held sideways has no height to spare, so the display moves beside the words.
-        val screen = LocalConfiguration.current
-        if (screen.screenHeightDp < 480 && screen.screenWidthDp > screen.screenHeightDp) Row(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().backdrop(state.live).safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
+        if (sideways) Row(Modifier.fillMaxSize()) {
             Screen(Modifier.weight(1f).fillMaxHeight())
-            Column(Modifier.weight(1f).fillMaxHeight().padding(top = 44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { Words() }
+            Column(Modifier.weight(1f).fillMaxHeight().padding(top = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Column(Modifier.padding(horizontal = 16.dp).glass().verticalScroll(rememberScrollState())) { Words() } }
                 Controls()
             }
         } else Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -167,16 +166,16 @@ fun Home(state: AssistantState, assistant: Assistant, typeNow: Int, onCommands: 
                 val most = maxHeight * 0.74f
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Screen(Modifier.weight(1f).fillMaxWidth())
-                    Column(Modifier.widthIn(max = 600.dp).heightIn(max = most).verticalScroll(rememberScrollState())) { Words() }
+                    Column(Modifier.widthIn(max = 600.dp).padding(horizontal = 16.dp).heightIn(max = most).glass().verticalScroll(rememberScrollState())) { Words() }
                 }
             }
             Controls()
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LanguageSwitch()
             Spacer(Modifier.weight(1f))
-            if (turns.isNotEmpty() && state.phase == Phase.IDLE) IconButton(R.drawable.ic_close, tr("Clear conversation", "কথোপকথন মুছুন")) { assistant.clear() }
-            IconButton(R.drawable.ic_settings, tr("Settings", "সেটিংস"), onClick = onSettings)
+            if (turns.isNotEmpty() && state.phase == Phase.IDLE) IconButton(R.drawable.ic_close, tr("Clear conversation", "কথোপকথন মুছুন"), size = 48.dp, glass = true) { assistant.clear() }
+            IconButton(R.drawable.ic_settings, tr("Settings", "সেটিংস"), size = 48.dp, glass = true, onClick = onSettings)
         }
     }
 }
@@ -215,7 +214,7 @@ private fun Where(engine: Engine?) {
         Engine.PHONE_OFFLINE, Engine.BUILT_IN -> R.drawable.ic_onphone to tr("Offline, on this phone", "অফলাইন, এই ফোনেই")
         null -> return
     }
-    Icon(painterResource(icon), label, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    Icon(painterResource(icon), label, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** A for English, অ for Bangla: each is the first letter of its own alphabet. */
@@ -223,13 +222,13 @@ private fun Where(engine: Engine?) {
 private fun LanguageSwitch() {
     val app = LocalContext.current.nova
     val current = LocalLang.current
-    Row(Modifier.selectableGroup()) {
+    Row(Modifier.glass(CircleShape).selectableGroup()) {
         for ((lang, letter, name) in listOf(Triple(Lang.EN, "A", "English"), Triple(Lang.BN, "অ", "বাংলা"))) {
             val chosen = lang == current
             Box(
-                Modifier.size(48.dp).clip(CircleShape).selectable(chosen, role = Role.RadioButton) { app.sounds.play(Cue.TAP); app.settings.update { it.copy(lang = lang) } }.semantics { contentDescription = name },
+                Modifier.size(48.dp).padding(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onBackground.copy(alpha = if (chosen) 1f else 0f)).selectable(chosen, role = Role.RadioButton) { app.sounds.play(Cue.TAP); app.settings.update { it.copy(lang = lang) } }.semantics { contentDescription = name },
                 contentAlignment = Alignment.Center,
-            ) { Text(letter, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground.copy(alpha = if (chosen) 1f else 0.5f)) }
+            ) { Text(letter, style = MaterialTheme.typography.titleMedium, color = if (chosen) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }
@@ -317,37 +316,37 @@ fun Welcome() {
 
 @Composable
 internal fun OverAppsPage(go: () -> Unit, later: () -> Unit) = WelcomePage(
-    tr("Over any app", "যেকোনো অ্যাপের ওপরে"), tr("Choose Nova as your assistant, and this light opens wherever you are.", "Nova-কে অ্যাসিস্ট্যান্ট হিসেবে বাছুন, যেখানেই থাকুন এই আলো জ্বলে উঠবে।"),
+    tr("Over any app", "যেকোনো অ্যাপের ওপরে"), tr("On the next screen, tap “Digital assistant app” and pick Nova. Then Nova opens over any app.", "পরের স্ক্রিনে “Digital assistant app” চেপে Nova বাছুন। তারপর যেকোনো অ্যাপের ওপর Nova খুলবে।"),
     tr("Choose Nova", "Nova বাছুন"), go, later,
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(26.dp)
-    Column(Modifier.align(Alignment.Center).size(178.dp, 300.dp).clip(shape).border(2.dp, colors.onBackground, shape).padding(2.dp)) {
-        Column(Modifier.weight(1f).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            for (wide in listOf(0.7f, 0.9f, 0.5f, 0.8f, 0.6f)) Box(Modifier.fillMaxWidth(wide).height(7.dp).background(colors.outlineVariant))
+    val shape = RoundedCornerShape(24.dp)
+    Column(Modifier.align(Alignment.Center).size(178.dp, 300.dp).glass(shape)) {
+        Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            for (wide in listOf(0.7f, 0.9f, 0.5f, 0.8f, 0.6f)) Box(Modifier.fillMaxWidth(wide).height(8.dp).clip(CircleShape).background(colors.outlineVariant))
         }
-        Horizon(Phase.LISTENING, { 0.7f }, Modifier.fillMaxWidth().background(Color.Black).height(66.dp), pitch = 5.dp)
+        Horizon(Phase.LISTENING, { 0.7f }, Modifier.fillMaxWidth().background(Color(0xE60B0E13)).height(64.dp), pitch = 5.dp)
     }
 }
 
 @Composable
-private fun WelcomePage(title: String, line: String, action: String, go: () -> Unit, later: (() -> Unit)? = null, picture: @Composable BoxScope.() -> Unit) = Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+private fun WelcomePage(title: String, line: String, action: String, go: () -> Unit, later: (() -> Unit)? = null, picture: @Composable BoxScope.() -> Unit) = Box(Modifier.fillMaxSize().backdrop().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
     Column(Modifier.widthIn(max = 600.dp).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val most = maxHeight * 0.66f
             Column {
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 48.dp), content = picture)
-                Column(Modifier.heightIn(max = most).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.padding(horizontal = 16.dp).heightIn(max = most).glass().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(title, Modifier.fillMaxWidth().semantics { heading() }, style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
-                    Text(line, Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                    Text(line, Modifier.fillMaxWidth().padding(top = 12.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
             }
         }
-        MainButton(action, Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 22.dp).heightIn(min = 60.dp), onClick = sounding(then = go))
+        MainButton(action, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp).heightIn(min = 60.dp), onClick = sounding(then = go))
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         LanguageSwitch()
-        if (later != null) IconButton(R.drawable.ic_close, tr("Later", "পরে"), onClick = later)
+        if (later != null) IconButton(R.drawable.ic_close, tr("Later", "পরে"), size = 48.dp, glass = true, onClick = later)
     }
 }
 
@@ -411,11 +410,13 @@ fun Commands(onBack: () -> Unit, onSay: (String) -> Unit) {
         IconRow(shown.map { it.icon }, shown.map { tr(it.en, it.bn) }, chosen, Modifier.padding(horizontal = 8.dp), onHold = { held = it }) { chosen = it }
     }) {
         val lines = if (bangla) group.sayBn else group.sayEn
-        items(lines.size) { i ->
-            Box(
-                Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = sounding { onSay(lines[i]) }).heightIn(min = 54.dp).padding(horizontal = 24.dp, vertical = 12.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) { Text("“${lines[i]}”", style = MaterialTheme.typography.titleMedium) }
+        item {
+            Panel {
+                for (line in lines) Box(
+                    Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = sounding { onSay(line) }).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) { Text("“$line”", style = MaterialTheme.typography.titleMedium) }
+            }
         }
     }
 }

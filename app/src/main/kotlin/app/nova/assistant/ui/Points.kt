@@ -209,7 +209,7 @@ fun picture(context: Context, show: Show, columns: Int, whole: Int, dark: Boolea
         }
     }
     if (words != null) {
-        val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = context.resources.getFont(R.font.nova_medium); textAlign = Paint.Align.CENTER; color = ink; textSize = 100f }
+        val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = context.resources.getFont(R.font.sans_medium); textAlign = Paint.Align.CENTER; color = ink; textSize = 100f }
         val tall = if (both) rows * 0.42f else rows * 0.66f
         pen.textSize = min(tall, 100f * (columns - 8) / max(1f, pen.measureText(words)))
         val high = -pen.ascent().coerceAtLeast(-pen.textSize * 0.72f)

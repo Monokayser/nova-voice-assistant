@@ -1,11 +1,11 @@
 # Installing Nova on your phone
 
-You need an Android phone on Android 8 or later. Download Nova from the [latest release](https://github.com/Monokayser/nova-voice-assistant/releases/latest). There are two versions of the same app:
+One file works on Android 8 and every later version. Get it from the [download page](https://monokayser.github.io/nova-voice-assistant/) or the [latest release](https://github.com/Monokayser/nova-voice-assistant/releases/latest). There are two versions of the same app:
 
 | File | For | Leaves out |
 |---|---|---|
-| **Nova-1.3.0.apk** | Installing on the phone itself. Start with this one. | Screen control ("scroll down", "tap Send") and reading notifications aloud |
-| **Nova-1.3.0-full.apk** | Installing from a computer with a USB cable | Nothing |
+| **Nova.apk** | Installing on the phone itself. Start with this one. | Screen control ("scroll down", "tap Send") and reading notifications aloud |
+| **Nova-full.apk** | Installing from a computer with a USB cable | Nothing |
 
 Both keep the same notes and settings, so you can change from one to the other later.
 
@@ -13,14 +13,14 @@ Both keep the same notes and settings, so you can change from one to the other l
 
 **On the phone**
 
-1. Copy `Nova-1.3.0.apk` to your phone with a USB cable or Google Drive. Chat apps can block or cut short app files.
-2. Open it from the Files app on the phone.
+1. On the phone, open the [download page](https://monokayser.github.io/nova-voice-assistant/) and tap **Download Nova**.
+2. Open the finished download. If you copy the file from a computer instead, use a USB cable or Google Drive, because chat apps can block or cut short app files.
 3. If Android says it can't install apps from this source, tap **Settings**, switch on **Allow from this source**, then go back and tap **Install**.
 4. Google Play Protect may say that it doesn't know the app, because it isn't from the Play Store. Choose **More details**, then **Install anyway**.
 
 **From a computer, with everything included**
 
-On Windows, put `Nova-1.3.0-full.apk`, `Nova-1.3.0.apk` and `install-over-usb.cmd` in one folder, double-click **install-over-usb.cmd** and follow the steps it shows. It needs Google's [platform-tools](https://developer.android.com/tools/releases/platform-tools). On a Mac or Linux, run `adb install -r Nova-1.3.0-full.apk`.
+On Windows, put `Nova-full.apk`, `Nova.apk` and `install-over-usb.cmd` in one folder, double-click **install-over-usb.cmd** and follow the steps it shows. It needs Google's [platform-tools](https://developer.android.com/tools/releases/platform-tools). On a Mac or Linux, run `adb install -r Nova-full.apk`.
 
 ### If it won't install
 
@@ -29,7 +29,7 @@ The app files are fine: Android's own package reader accepts them on Android 8, 
 | The phone says or does | Cause | What to do |
 |---|---|---|
 | Samsung: a pop-up says it can't install the app, whatever the file | **Auto Blocker.** It is on from the start on Galaxy phones that came with One UI 6.1.1 or later, and refuses every app from outside the Galaxy Store and Play Store. | Settings → Security and privacy → **Auto Blocker** → switch off. Install Nova, then switch it back on. While it is off, the phone won't stop other apps from outside the stores either. ([Samsung's page](https://www.samsung.com/in/support/mobile-devices/protect-your-galaxy-device-with-the-new-auto-blocker-feature/)) |
-| "App blocked to protect your device" and "can request access to sensitive data" | **Play Protect** stops apps from a file that ask for screen control or notifications. Nova 1.0, 1.1 and the full version do. | Use `Nova-1.3.0.apk`, or install the full version from the PC. ([Google's page](https://developers.google.com/android/play-protect/warning-dev-guidance)) |
+| "App blocked to protect your device" and "can request access to sensitive data" | **Play Protect** stops apps from a file that ask for screen control or notifications. Nova 1.0, 1.1 and the full version do. | Use `Nova.apk`, or install the full version from the PC. ([Google's page](https://developers.google.com/android/play-protect/warning-dev-guidance)) |
 | "Play Protect hasn't seen this app before" | It doesn't know Nova yet. | Tap **Scan app** and wait for the result. |
 | It isn't allowed to install unknown apps | The app you opened the file with has no permission to install. | Tap **Settings** in that message and switch on **Allow from this source**. |
 | "App not installed" | Too little space, an incomplete copy, or an old Nova in the way. | Free about 300 MB and copy the file again. If that doesn't help, uninstall the old Nova, which deletes its notes and reminders. |
@@ -41,7 +41,7 @@ The app files are fine: Android's own package reader accepts them on Android 8, 
 ## 2. First start
 
 1. Open Nova and tap **Allow microphone**. Allow notifications too, so reminders can appear.
-2. On the next page, tap **Choose Nova**, open **Digital assistant app** (some phones say *Assist app*) and pick **Nova**. Then go back. This is what lets the light appear over other apps.
+2. On the next page, tap **Choose Nova**, open **Digital assistant app** (some phones say *Assist app* or *Default digital assistant*) and pick **Nova**. Then go back. This is what lets the light appear over other apps.
 3. Pick **A** for English or **অ** for Bangla at the top.
 4. Tap the round button and talk. It turns red while it hears you. Try "set a timer for one minute".
 
@@ -58,7 +58,7 @@ Nova asks for contacts, calls or location the first time a command needs them.
 
 ## The light over other apps
 
-A black strip along the bottom edge tells you what Nova is doing:
+A strip of smoked glass along the bottom edge tells you what Nova is doing:
 
 | The light | Means |
 |---|---|

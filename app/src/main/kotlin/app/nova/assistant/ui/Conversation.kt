@@ -48,7 +48,7 @@ fun sayStyle(length: Int) = when {
 
 @Composable
 fun Say(text: String, modifier: Modifier = Modifier, faint: Boolean = false) = Text(
-    text, modifier.fillMaxWidth().padding(horizontal = 24.dp), style = sayStyle(text.length), textAlign = if (text.length < 150) TextAlign.Center else TextAlign.Start,
+    text, modifier.fillMaxWidth().padding(horizontal = 16.dp), style = sayStyle(text.length), textAlign = if (text.length < 150) TextAlign.Center else TextAlign.Start,
     color = if (faint) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground,
 )
 
@@ -63,7 +63,7 @@ fun TurnView(turn: Turn, latest: Boolean, modifier: Modifier = Modifier) {
         )
         if (!turn.nova.isNullOrEmpty()) SelectionContainer { Say(turn.nova, if (latest) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier) }
         turn.button?.let { button ->
-            MainButton(button.label, Modifier.padding(top = 10.dp), onClick = sounding { try { context.startActivity(button.intent) } catch (_: ActivityNotFoundException) { } })
+            MainButton(button.label, Modifier.padding(top = 12.dp), onClick = sounding { try { context.startActivity(button.intent) } catch (_: ActivityNotFoundException) { } })
         }
     }
 }
@@ -75,7 +75,7 @@ fun PageMarks(count: Int, at: Int) {
     val shown = count.coerceAtMost(9)
     val first = (at - shown / 2).coerceIn(0, count - shown)
     val label = tr("Answer ${at + 1} of $count", "$count-এর মধ্যে ${at + 1} নম্বর উত্তর")
-    Canvas(Modifier.padding(vertical = 6.dp).size((shown * 11).dp, 8.dp).semantics { contentDescription = label }) {
+    Canvas(Modifier.padding(vertical = 8.dp).size((shown * 11).dp, 8.dp).semantics { contentDescription = label }) {
         val step = size.width / shown
         for (i in 0 until shown) drawCircle(ink.copy(alpha = if (first + i == at) 1f else 0.32f), if (first + i == at) 2.6.dp.toPx() else 2.dp.toPx(), Offset(step * (i + 0.5f), center.y))
     }
@@ -91,7 +91,7 @@ fun TypeBar(onTalk: () -> Unit, onSend: (String) -> Unit, modifier: Modifier = M
         if (text.isNotBlank()) onSend(text)
         text = ""
     }
-    Row(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).glass().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         IconButton(R.drawable.ic_mic, tr("Talk instead", "মুখে বলুন"), onClick = onTalk)
         Field(
             text, { text = it }, null, Modifier.weight(1f).focusRequester(focus), example = tr("Type here", "এখানে লিখুন"), style = MaterialTheme.typography.titleLarge,

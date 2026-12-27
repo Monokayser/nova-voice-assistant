@@ -1,10 +1,5 @@
 package app.nova.assistant.ui
 
-import androidx.compose.runtime.LaunchedEffect
-import app.nova.assistant.data.Routine
-import kotlinx.coroutines.delay
-import android.text.format.DateFormat
-import java.util.Date
 import android.Manifest
 import android.app.NotificationManager
 import android.app.role.RoleManager
@@ -15,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
@@ -27,17 +23,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -65,6 +60,7 @@ import app.nova.assistant.Cue
 import app.nova.assistant.R
 import app.nova.assistant.actions.Executor
 import app.nova.assistant.actions.Reminders
+import app.nova.assistant.data.Routine
 import app.nova.assistant.nova
 import app.nova.assistant.service.ControlService
 import app.nova.assistant.service.NotificationReader
@@ -74,7 +70,9 @@ import app.nova.assistant.service.isDefault
 import app.nova.assistant.service.isFull
 import app.nova.assistant.speech.PhoneListener
 import app.nova.core.Lang
+import java.util.Date
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 internal fun Context.go(vararg intents: Intent) {
     for (intent in intents) try {
@@ -110,7 +108,7 @@ fun SettingsPage(visits: Int, onBack: () -> Unit, onSaved: () -> Unit, onRoutine
     PageFrame(tr("Settings", "সেটিংস"), onBack) {
         item {
             key(visits, changes) {
-                Column {
+                Panel {
                     val assistant = context.isAssistant()
                     Line(
                         R.drawable.ic_assistant, tr("Open from any app", "যেকোনো অ্যাপ থেকে খুলুন"), if (assistant) null else tr("Make Nova your default assistant", "Nova-কে ডিফল্ট অ্যাসিস্ট্যান্ট করুন"),
@@ -136,8 +134,7 @@ fun SettingsPage(visits: Int, onBack: () -> Unit, onSaved: () -> Unit, onRoutine
                 }
             }
         }
-        gap()
-        item {
+        item { Panel {
             Toggle(R.drawable.ic_voice, tr("Speak replies", "উত্তর পড়ে শোনান"), on = prefs.speakReplies) { on -> app.settings.update { it.copy(speakReplies = on) } }
             if (prefs.speakReplies) Row(verticalAlignment = Alignment.CenterVertically) {
                 Steps(R.drawable.ic_speed, tr("Speaking speed", "বলার গতি"), 6, ((prefs.speechRate - 0.6f) / 0.2f).roundToInt().coerceIn(0, 5), Modifier.weight(1f)) { step ->
@@ -158,21 +155,19 @@ fun SettingsPage(visits: Int, onBack: () -> Unit, onSaved: () -> Unit, onRoutine
                     onClick = { PhoneListener.download(context, Lang.BN); asked = true },
                 )
             }
-        }
-        gap()
-        item {
+        } }
+        item { Panel {
             Line(R.drawable.ic_routine, tr("Routines", "রুটিন"), onClick = onRoutines) { Next() }
             Line(R.drawable.ic_note, tr("Notes and reminders", "নোট ও রিমাইন্ডার"), onClick = onSaved) { Next() }
             var city by rememberSaveable { mutableStateOf(prefs.homeCity) }
-            Row(Modifier.padding(horizontal = 24.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                Icon(painterResource(R.drawable.ic_weather), null, Modifier.size(26.dp))
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Icon(painterResource(R.drawable.ic_weather), null, Modifier.size(24.dp))
                 Field(
                     city, { value -> city = value; app.settings.update { it.copy(homeCity = value.trim()) } }, tr("City for weather", "আবহাওয়ার শহর"), Modifier.weight(1f), example = tr("Where I am", "যেখানে আছি"),
                     keys = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 )
             }
-        }
-        gap()
+        } }
         item {
             key(visits, changes) {
                 fun permission(@DrawableRes icon: Int, en: String, bn: String, name: String): Permit {
@@ -192,7 +187,7 @@ fun SettingsPage(visits: Int, onBack: () -> Unit, onSaved: () -> Unit, onRoutine
                     Permit(R.drawable.ic_bell, "Read alerts", "নোটিফিকেশন", NotificationReader.active != null) { context.go(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }.takeIf { context.isFull },
                     Permit(R.drawable.ic_touch, "Screen control", "স্ক্রিন নিয়ন্ত্রণ", ControlService.active != null) { context.go(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }.takeIf { context.isFull },
                 )
-                Column {
+                Panel {
                     Heading(
                         tr("Nova may use", "Nova ব্যবহার করতে পারে"),
                         if (!context.isFull) tr("Tap to allow or change. Nova also asks when a command needs one.", "অনুমতি দিতে বা বদলাতে চাপুন। কোনো কাজে দরকার হলে Nova নিজেও চাইবে।") else tr(
@@ -204,14 +199,10 @@ fun SettingsPage(visits: Int, onBack: () -> Unit, onSaved: () -> Unit, onRoutine
                 }
             }
         }
-        gap()
-        item { ClaudeKey(prefs.hasClaudeKey) }
-        gap()
-        item { About() }
+        item { Panel { ClaudeKey(prefs.hasClaudeKey) } }
+        item { Panel { About() } }
     }
 }
-
-private fun LazyListScope.gap() = item { Spacer(Modifier.height(26.dp)) }
 
 @Composable
 private fun About() {
@@ -228,16 +219,16 @@ private const val PROJECT = "https://github.com/Monokayser/nova-voice-assistant"
 
 /** Two to a row, or one when the text is large. A full point means allowed, a hollow one means not. */
 @Composable
-private fun PermitGrid(permits: List<Permit>) = BoxWithConstraints(Modifier.padding(horizontal = 10.dp)) {
+private fun PermitGrid(permits: List<Permit>) = BoxWithConstraints {
     val columns = if (maxWidth / (150.dp * LocalDensity.current.fontScale) >= 2f) 2 else 1
     Column {
         for (row in permits.chunked(columns)) Row(Modifier.fillMaxWidth()) {
             for (p in row) {
                 val now = onOff(p.on)
                 Row(
-                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = sounding(then = p.open)).semantics(mergeDescendants = true) { stateDescription = now }
-                        .heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = sounding(then = p.open)).semantics(mergeDescendants = true) { stateDescription = now }
+                        .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Icon(painterResource(p.icon), null, Modifier.size(24.dp))
                     Text(tr(p.en, p.bn), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
@@ -261,7 +252,7 @@ private fun Mark(on: Boolean, named: Boolean = true) {
 }
 
 @Composable
-private fun Next() = Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Next() = Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
 private fun ClaudeKey(saved: Boolean) {
@@ -274,7 +265,7 @@ private fun ClaudeKey(saved: Boolean) {
             if (saved) IconButton(R.drawable.ic_delete, tr("Remove the key", "কী সরান"), size = 48.dp) { app.settings.setClaudeKey(null) } else Next()
         }
         AnimatedVisibility(open || saved) {
-            Column(Modifier.padding(start = 70.dp, end = 24.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.padding(start = 56.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
                     tr(
                         "Uses your own Claude API key from platform.claude.com. Your questions go to Anthropic, who bill your account.",
@@ -314,16 +305,15 @@ fun Saved(onBack: () -> Unit) {
     val notes by store.notes.collectAsStateWithLifecycle()
     val reminders by store.reminders.collectAsStateWithLifecycle()
     PageFrame(tr("Notes and reminders", "নোট ও রিমাইন্ডার"), onBack) {
-        if (reminders.isEmpty()) item { Line(R.drawable.ic_bell, tr("No reminders", "কোনো রিমাইন্ডার নেই"), tr("“Remind me to call home at 8 pm”", "“আমাকে রাত ৮টায় বাসায় কল করতে মনে করিয়ে দাও”")) }
+        if (reminders.isEmpty()) item { Panel { Line(R.drawable.ic_bell, tr("No reminders", "কোনো রিমাইন্ডার নেই"), tr("“Remind me to call home at 8 pm”", "“আমাকে রাত ৮টায় বাসায় কল করতে মনে করিয়ে দাও”")) } }
         items(reminders.size, key = { "r${reminders[it].id}" }) { i ->
             val r = reminders[i]
             val at = Date(r.at)
             val clock = DateFormat.getTimeFormat(context).format(at)
-            Line(R.drawable.ic_bell, r.text, if (r.days.isEmpty()) "${DateFormat.getMediumDateFormat(context).format(at)}, $clock" else "$clock, ${Executor.repeating(r.days, lang)}") { Remove(r.text) { Reminders.cancel(context, r) } }
+            Panel { Line(R.drawable.ic_bell, r.text, if (r.days.isEmpty()) "${DateFormat.getMediumDateFormat(context).format(at)}, $clock" else "$clock, ${Executor.repeating(r.days, lang)}") { Remove(r.text) { Reminders.cancel(context, r) } } }
         }
-        gap()
-        if (notes.isEmpty()) item { Line(R.drawable.ic_note, tr("No notes", "কোনো নোট নেই"), tr("“Take a note”", "“নোট লেখো”")) }
-        items(notes.size, key = { "n${notes[it].id}" }) { i -> Line(R.drawable.ic_note, notes[i].text) { Remove(notes[i].text.take(30)) { store.removeNote(notes[i].id) } } }
+        if (notes.isEmpty()) item { Panel { Line(R.drawable.ic_note, tr("No notes", "কোনো নোট নেই"), tr("“Take a note”", "“নোট লেখো”")) } }
+        items(notes.size, key = { "n${notes[it].id}" }) { i -> Panel { Line(R.drawable.ic_note, notes[i].text) { Remove(notes[i].text.take(30)) { store.removeNote(notes[i].id) } } } }
     }
 }
 
@@ -343,14 +333,14 @@ fun Routines(onBack: () -> Unit) {
     PageFrame(tr("Routines", "রুটিন"), onBack) {
         items(routines.size, key = { routines[it].id }) { i ->
             val routine = routines[i]
-            Line(R.drawable.ic_routine, "“${routine.phrase}”", routine.steps.joinToString("\n"), onClick = { edit(routine); adding = true }) {
+            Panel { Line(R.drawable.ic_routine, "“${routine.phrase}”", routine.steps.joinToString("\n"), onClick = { edit(routine); adding = true }) {
                 Remove(routine.phrase) { store.removeRoutine(routine.id); if (editing == routine.id) { edit(null); adding = false } }
-            }
+            } }
         }
-        item {
+        item { Panel {
             Line(R.drawable.ic_add, tr("New routine", "নতুন রুটিন"), tr("One phrase, several things", "এক কথায় কয়েকটা কাজ"), onClick = { if (editing != null) edit(null) else adding = !adding })
             AnimatedVisibility(adding) {
-                Column(Modifier.padding(start = 70.dp, end = 24.dp, top = 6.dp, bottom = 14.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                Column(Modifier.padding(start = 56.dp, end = 16.dp, top = 8.dp, bottom = 16.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Field(phrase, { phrase = it }, tr("When I say", "যখন আমি বলি"), Modifier.fillMaxWidth(), example = tr("bedtime", "ঘুমানোর সময়"))
                     Field(
                         steps, { steps = it }, tr("Do these, one per line", "এগুলো করো, প্রতি লাইনে একটা"), Modifier.fillMaxWidth(), lines = 3,
@@ -363,6 +353,6 @@ fun Routines(onBack: () -> Unit) {
                     }
                 }
             }
-        }
+        } }
     }
 }

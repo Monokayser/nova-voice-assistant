@@ -1,4 +1,4 @@
-"""Draws every icon Nova uses, in one hand with its lettering: an even line with soft corners.
+"""Draws every icon Nova uses, in one hand: an even line with soft corners.
 
 Run from the project folder:  python tools/make_icons.py app/src/main/res [sheet.html]
 """

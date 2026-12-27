@@ -15,15 +15,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.toggleable
@@ -47,10 +52,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -68,6 +77,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.nova.assistant.Cue
@@ -76,6 +86,9 @@ import app.nova.assistant.R
 import app.nova.assistant.nova
 import kotlin.math.abs
 import kotlin.math.roundToInt
+
+/** How strong an icon is that waits to be chosen. */
+internal const val QUIET = 0.7f
 
 /** Adds Nova's sound to a tap. */
 @Composable
@@ -87,16 +100,16 @@ fun sounding(cue: Cue? = Cue.TAP, then: () -> Unit): () -> Unit {
 @Composable
 fun onOff(on: Boolean) = if (on) tr("On", "চালু") else tr("Off", "বন্ধ")
 
-/** A button that is only an icon. [label] is what a screen reader says. With [solid] it is the main one. */
+/** A button that is only an icon. [label] is what a screen reader says. With [solid] it is the main one; [glass] is for one that stands by itself. */
 @Composable
 fun IconButton(
-    @DrawableRes icon: Int, label: String, modifier: Modifier = Modifier, size: Dp = 52.dp, ink: Color = MaterialTheme.colorScheme.onBackground,
-    page: Color = MaterialTheme.colorScheme.background, solid: Boolean = false, enabled: Boolean = true, cue: Cue? = Cue.TAP, onClick: () -> Unit,
+    @DrawableRes icon: Int, label: String, modifier: Modifier = Modifier, size: Dp = 56.dp, ink: Color = MaterialTheme.colorScheme.onBackground,
+    page: Color = MaterialTheme.colorScheme.background, solid: Boolean = false, glass: Boolean = false, enabled: Boolean = true, cue: Cue? = Cue.TAP, onClick: () -> Unit,
 ) = Box(
-    modifier.size(size).clip(CircleShape).background(if (solid) ink.copy(alpha = if (enabled) 1f else 0.25f) else Color.Transparent)
+    modifier.size(size).clip(CircleShape).then(if (solid) Modifier.background(ink.copy(alpha = if (enabled) 1f else 0.25f)) else if (glass) Modifier.glass(CircleShape) else Modifier)
         .clickable(enabled = enabled, role = Role.Button, onClick = sounding(cue, onClick)).semantics { contentDescription = label },
     contentAlignment = Alignment.Center,
-) { Icon(painterResource(icon), null, Modifier.size(26.dp), tint = if (solid) page else ink.copy(alpha = if (enabled) 1f else 0.4f)) }
+) { Icon(painterResource(icon), null, Modifier.size(24.dp), tint = if (solid) page else ink.copy(alpha = if (enabled) 1f else 0.4f)) }
 
 /** The talk button. It is red only while the microphone really hears you. */
 @Composable
@@ -111,7 +124,7 @@ fun TalkButton(phase: Phase, live: Boolean, onClick: () -> Unit, modifier: Modif
         modifier.size(88.dp).scale(press).clip(CircleShape).background(if (live) Live else colors.onBackground)
             .clickable(source, null, role = Role.Button, onClick = onClick).semantics { contentDescription = label; stateDescription = doing },
         contentAlignment = Alignment.Center,
-    ) { Icon(painterResource(R.drawable.ic_mic), null, Modifier.size(36.dp), tint = if (live) Color.White else colors.background) }
+    ) { Icon(painterResource(R.drawable.ic_mic), null, Modifier.size(32.dp), tint = if (live) Color.White else colors.background) }
 }
 
 /**
@@ -154,7 +167,7 @@ fun IconRow(icons: List<Int>, labels: List<String>, chosen: Int?, modifier: Modi
     ) {
         icons.forEachIndexed { i, icon ->
             val lit = i == (held ?: chosen)
-            val strength by animateFloatAsState(if (lit) 1f else 0.5f, label = "lit")
+            val strength by animateFloatAsState(if (lit) 1f else QUIET, label = "lit")
             val now = state(i)
             Box(
                 Modifier.weight(1f).height(56.dp).semantics {
@@ -165,7 +178,7 @@ fun IconRow(icons: List<Int>, labels: List<String>, chosen: Int?, modifier: Modi
                     onClick { pick(i); true }
                 },
                 contentAlignment = Alignment.Center,
-            ) { Icon(painterResource(icon), null, Modifier.size(26.dp), tint = ink.copy(alpha = strength)) }
+            ) { Icon(painterResource(icon), null, Modifier.size(24.dp), tint = ink.copy(alpha = strength)) }
         }
     }
 }
@@ -183,15 +196,15 @@ fun iconFor(choice: String): Int? = when (choice) {
 /** The answers to a question: icons side by side, or names one under another. */
 @Composable
 fun Choices(choices: List<String>, modifier: Modifier = Modifier, ink: Color = MaterialTheme.colorScheme.onBackground, page: Color = MaterialTheme.colorScheme.background, onChoice: (String) -> Unit) {
-    if (choices.all { iconFor(it) != null }) Row(modifier, horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+    if (choices.all { iconFor(it) != null }) Row(modifier, horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
         choices.forEachIndexed { i, choice -> IconButton(iconFor(choice)!!, choice, size = 56.dp, ink = ink, page = page, solid = i == 0) { onChoice(choice) } }
     } else Column(modifier.fillMaxWidth()) {
         for (choice in choices) Row(
-            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = sounding { onChoice(choice) }).heightIn(min = 52.dp).padding(horizontal = 24.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = sounding { onChoice(choice) }).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(choice, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = ink)
-            Icon(painterResource(iconFor(choice) ?: R.drawable.ic_chevron), null, Modifier.size(22.dp), tint = ink.copy(alpha = 0.6f))
+            Icon(painterResource(iconFor(choice) ?: R.drawable.ic_chevron), null, Modifier.size(24.dp), tint = ink.copy(alpha = 0.6f))
         }
     }
 }
@@ -199,15 +212,15 @@ fun Choices(choices: List<String>, modifier: Modifier = Modifier, ink: Color = M
 /** The one button on a screen that needs words. */
 @Composable
 fun MainButton(label: String, modifier: Modifier = Modifier, ink: Color = MaterialTheme.colorScheme.onBackground, page: Color = MaterialTheme.colorScheme.background, onClick: () -> Unit) = Box(
-    modifier.clip(CircleShape).background(ink).clickable(role = Role.Button, onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 26.dp, vertical = 12.dp),
+    modifier.clip(CircleShape).background(ink).clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 24.dp, vertical = 12.dp),
     contentAlignment = Alignment.Center,
 ) { Text(label, style = MaterialTheme.typography.labelLarge, color = page) }
 
 /** A line in a list: an icon, a few words, and a control at the end. */
 @Composable
 fun Line(@DrawableRes icon: Int?, title: String, detail: String? = null, onClick: (() -> Unit)? = null, end: @Composable () -> Unit = {}) = Row(
-    Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = sounding(then = onClick)) else Modifier).heightIn(min = 64.dp).padding(horizontal = 24.dp, vertical = 10.dp),
-    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp),
+    Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = sounding(then = onClick)) else Modifier).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
 ) {
     LineText(icon, title, detail, Modifier.weight(1f))
     end()
@@ -217,35 +230,34 @@ fun Line(@DrawableRes icon: Int?, title: String, detail: String? = null, onClick
 fun Toggle(@DrawableRes icon: Int, title: String, detail: String? = null, on: Boolean, change: (Boolean) -> Unit) {
     val sounds = LocalContext.current.nova.sounds
     Row(
-        Modifier.fillMaxWidth().toggleable(on, role = Role.Switch) { sounds.play(Cue.TAP); change(it) }.heightIn(min = 64.dp).padding(horizontal = 24.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp),
+        Modifier.fillMaxWidth().toggleable(on, role = Role.Switch) { sounds.play(Cue.TAP); change(it) }.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         LineText(icon, title, detail, Modifier.weight(1f))
         Lever(on)
     }
 }
 
-/** A point that slides along a line: at the end and full when on, at the start and hollow when off. */
+/** Full, with the knob at the end, when on. An empty outline when off. */
 @Composable
 private fun Lever(on: Boolean) {
     val ink = MaterialTheme.colorScheme.onBackground
     val rest = MaterialTheme.colorScheme.outline
     val page = MaterialTheme.colorScheme.background
     val at by animateFloatAsState(if (on) 1f else 0f, label = "lever")
-    Canvas(Modifier.size(46.dp, 24.dp)) {
-        val r = 9.dp.toPx()
-        val line = 1.8.dp.toPx()
-        val color = if (at > 0.5f) ink else rest
-        val x = r + line + (size.width - 2 * (r + line)) * at
-        drawLine(color, Offset(line, center.y), Offset(size.width - line, center.y), line, StrokeCap.Round)
-        drawCircle(color, r + line / 2, Offset(x, center.y))
-        drawCircle(page, (r - line / 2) * (1 - at), Offset(x, center.y))
+    Canvas(Modifier.size(50.dp, 30.dp)) {
+        val line = 1.6.dp.toPx()
+        val round = CornerRadius(size.height / 2)
+        drawRoundRect(ink.copy(alpha = at), cornerRadius = round)
+        drawRoundRect(rest.copy(alpha = 1 - at), Offset(line / 2, line / 2), Size(size.width - line, size.height - line), round, Stroke(line))
+        val r = 8.dp.toPx() + 3.dp.toPx() * at
+        drawCircle(lerp(rest, page, at), r, Offset(size.height / 2 + (size.width - size.height) * at, center.y))
     }
 }
 
 @Composable
-private fun LineText(@DrawableRes icon: Int?, title: String, detail: String?, modifier: Modifier) = Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-    if (icon != null) Icon(painterResource(icon), null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onBackground)
+private fun LineText(@DrawableRes icon: Int?, title: String, detail: String?, modifier: Modifier) = Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    if (icon != null) Icon(painterResource(icon), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onBackground)
     Column {
         Text(title, style = MaterialTheme.typography.titleMedium)
         if (detail != null) Text(detail, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -260,8 +272,8 @@ fun Steps(@DrawableRes icon: Int, name: String, count: Int, value: Int, modifier
     val touch = LocalHapticFeedback.current
     var at by remember(value) { mutableIntStateOf(value) }
     val change by rememberUpdatedState(onChange)
-    Row(modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Icon(painterResource(icon), null, Modifier.size(26.dp), tint = ink)
+    Row(modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(painterResource(icon), null, Modifier.size(24.dp), tint = ink)
         Canvas(
             Modifier.weight(1f).height(48.dp)
                 .semantics {
@@ -305,12 +317,12 @@ fun Steps(@DrawableRes icon: Int, name: String, count: Int, value: Int, modifier
 fun Heading(title: String, help: String? = null) {
     var open by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             if (help != null) IconButton(R.drawable.ic_info, if (open) tr("Hide help", "ব্যাখ্যা লুকান") else tr("Help", "ব্যাখ্যা"), size = 48.dp, cue = Cue.POP) { open = !open }
         }
         if (help != null) AnimatedVisibility(open) {
-            Text(help, Modifier.padding(start = 24.dp, end = 24.dp, bottom = 14.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(help, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -328,7 +340,7 @@ fun Field(
         BasicTextField(
             value, onChange,
             Modifier.fillMaxWidth().then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
-                .drawBehind { drawLine(if (problem == null) colors.outline else colors.error, Offset(0f, size.height), Offset(size.width, size.height), 1.5.dp.toPx()) }.padding(vertical = 10.dp),
+                .drawBehind { drawLine(if (problem == null) colors.outline else colors.error, Offset(0f, size.height), Offset(size.width, size.height), 1.5.dp.toPx()) }.padding(vertical = 12.dp),
             textStyle = style.copy(color = colors.onBackground), singleLine = lines == 1, minLines = lines, cursorBrush = SolidColor(Live),
             visualTransformation = hidden, keyboardOptions = keys, keyboardActions = actions,
             decorationBox = { inner -> Box { if (value.isEmpty()) Text(example, style = style, color = colors.onSurfaceVariant); inner() } },
@@ -337,14 +349,25 @@ fun Field(
     }
 }
 
+/** A page whose lines pass under a bar of frosted glass. */
 @Composable
-fun PageFrame(title: String, onBack: () -> Unit, top: @Composable () -> Unit = {}, content: LazyListScope.() -> Unit) = Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
-    Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
-        IconButton(R.drawable.ic_back, tr("Back", "ফিরে যান"), Modifier.padding(start = 10.dp, top = 8.dp), onClick = onBack)
-        top()
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 36.dp)) {
-            item { Text(title, Modifier.padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 14.dp).semantics { heading() }, style = MaterialTheme.typography.displaySmall) }
-            content()
+fun PageFrame(title: String, onBack: () -> Unit, top: (@Composable () -> Unit)? = null, content: LazyListScope.() -> Unit) {
+    val behind = rememberGraphicsLayer()
+    val edges = WindowInsets.safeDrawing.asPaddingValues()
+    val sides = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+    val bar = edges.calculateTopPadding() + 64.dp
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().seenThrough(behind).backdrop().then(sides).imePadding(), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
+                if (top != null) Column(Modifier.padding(top = bar)) { top() }
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = if (top == null) bar + 8.dp else 8.dp, bottom = edges.calculateBottomPadding() + 32.dp), content = content)
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(bar).frosted(behind).then(sides), contentAlignment = Alignment.BottomCenter) {
+            Row(Modifier.widthIn(max = 640.dp).fillMaxWidth().height(64.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IconButton(R.drawable.ic_back, tr("Back", "ফিরে যান"), onClick = onBack)
+                Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

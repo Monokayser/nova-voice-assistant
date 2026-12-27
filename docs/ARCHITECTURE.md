@@ -25,8 +25,8 @@ flowchart LR
 | `app/.../service/` | Ways in: default assistant, "Hey Nova", Quick Settings tile, widget |
 | `app/.../online/` | Weather, facts and Claude |
 | `app/.../data/` | Settings, notes, reminders, routines and the encrypted key |
-| `app/.../ui/` | Screens. `Points.kt` and `Display.kt` draw the light; `Strip.kt` is Nova over other apps. |
-| `tools/` | Scripts that draw the typeface and icons |
+| `app/.../ui/` | Screens. `Glass.kt` holds the backdrop and the glass; `Points.kt` and `Display.kt` draw the light; `Strip.kt` is Nova over other apps. |
+| `tools/` | Scripts that prepare the font and draw the icons |
 
 ## Rules worth knowing
 
@@ -41,7 +41,7 @@ flowchart LR
 3. Carry it out in `Executor.kt`.
 4. Add phrases to the tests in `core` and an action test in `app`.
 
-After changing the drawing tools, run `python tools/make_font.py app/src/main/res/font` or `python tools/make_icons.py app/src/main/res`.
+After changing the icons, run `python tools/make_icons.py app/src/main/res`. `tools/make_font.py` explains how to rebuild the font.
 
 ## Release
 

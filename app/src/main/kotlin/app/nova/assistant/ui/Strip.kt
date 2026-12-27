@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,9 +46,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
@@ -74,6 +80,8 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlinx.coroutines.delay
 
+private val smoked = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+
 /** The part of the window that takes touches. Everywhere else, touches belong to the app underneath. */
 class TouchArea(private val changed: () -> Unit = {}) {
     private var bounds: Rect? = null
@@ -91,7 +99,7 @@ class TouchArea(private val changed: () -> Unit = {}) {
 }
 
 /**
- * Nova over another app: a black strip along the bottom edge with light in it, and the app above left alone.
+ * Nova over another app: a strip of smoked glass along the bottom edge with light in it, and the app above left alone.
  * Words join the light only when there is something to read or choose.
  * [since] is the last exchange before this opened, so an old answer never comes back.
  */
@@ -124,7 +132,9 @@ fun Strip(state: AssistantState, assistant: Assistant, onClose: () -> Unit, modi
         modifier.fillMaxWidth().onGloballyPositioned { touch.set(it.boundsInWindow()) }
             // It comes up out of the edge of the screen and goes back into it.
             .drawWithContent { clipRect(top = size.height * (1 - shown.value)) { this@drawWithContent.drawContent() } }
-            .background(Color.Black)
+            // Whatever is underneath, words on it have to stay readable, so this glass is smoked.
+            .clip(smoked).background(Brush.verticalGradient(smoke))
+            .drawWithContent { drawContent(); drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.36f), Color.Transparent), endY = 40.dp.toPx()), size = Size(size.width, size.height + 60.dp.toPx()), cornerRadius = CornerRadius(24.dp.toPx()), style = Stroke(1.5.dp.toPx())) }
             .pointerInput(Unit) {
                 var moved = 0f
                 detectVerticalDragGestures(onDragStart = { moved = 0f }, onDragEnd = { if (moved > 12.dp.toPx()) dismiss() }) { _, by -> moved += by }
@@ -157,7 +167,7 @@ private fun Caption(text: String, yours: Boolean, turn: Turn?, state: AssistantS
     val context = LocalContext.current
     val sounds = context.nova.sounds
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().animateContentSize(tween(140)).padding(top = 18.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().animateContentSize(tween(140)).padding(top = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // Only a long answer scrolls; on a short one, a swipe down puts the strip away.
         val scroll = rememberScrollState()
         Text(
@@ -169,9 +179,9 @@ private fun Caption(text: String, yours: Boolean, turn: Turn?, state: AssistantS
         val choices = turn?.choices.orEmpty()
         val button = turn?.button
         // A plain answer needs no buttons: it goes by itself, and the strip can be tapped or swiped away.
-        if (choices.isNotEmpty()) Choices(choices, Modifier.padding(horizontal = if (choices.all { iconFor(it) != null }) 20.dp else 0.dp)) { assistant.submit(it) }
+        if (choices.isNotEmpty()) Choices(choices, Modifier.padding(horizontal = if (choices.all { iconFor(it) != null }) 16.dp else 0.dp)) { assistant.submit(it) }
         else if (state.phase == Phase.IDLE && (button != null || state.hint != null || turn?.failed == true)) Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (button != null) MainButton(button.label, Modifier.padding(start = 8.dp)) {
                 sounds.play(Cue.TAP)

@@ -6,6 +6,7 @@ Nova was created by S. M. Monowar Kayser. It uses the work below, which stays un
 
 | Component | Licence |
 |---|---|
+| [Google Sans](https://github.com/googlefonts/googlesans), © 2025 The Google Sans Project Authors, cut down to Latin and Bangla | [SIL Open Font License 1.1](app/src/main/assets/licenses/GoogleSans-OFL.txt) |
 | [Vosk](https://github.com/alphacep/vosk-api) speech recognition, by Alpha Cephei | Apache 2.0 |
 | [vosk-model-small-en-us-0.15](https://alphacephei.com/vosk/models), © 2020 Alpha Cephei Inc | Apache 2.0 |
 | [Java Native Access](https://github.com/java-native-access/jna) | Apache 2.0 (also offered under LGPL 2.1 or later) |
@@ -15,7 +16,7 @@ Nova was created by S. M. Monowar Kayser. It uses the work below, which stays un
 
 These bring in further libraries, among them OkHttp, Okio, Jackson, Guava and OpenTelemetry. Run `./gradlew :app:dependencies --configuration standardReleaseRuntimeClasspath` for the exact list and versions.
 
-Nova's typeface, icons and sounds were made for Nova.
+Nova's icons and sounds were made for Nova.
 
 ## Online services
 

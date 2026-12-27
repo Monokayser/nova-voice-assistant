@@ -4,6 +4,11 @@ Dates are year-month-day. Versions follow [Semantic Versioning](https://semver.o
 
 ## 1.3.0 (2026-12-28)
 
+### Changed
+- New look: frosted glass over soft colour, in light and dark.
+- New typeface, Google Sans, with matching English and Bangla.
+- The first start says exactly what to tap, and a download page replaces the file list.
+
 ### Added
 - Times follow the phone's 12 or 24-hour setting, and weather its preferred temperature unit.
 - Routines can be edited.

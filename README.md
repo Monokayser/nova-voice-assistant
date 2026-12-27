@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/icon.svg" alt="" width="96">
+
 # Nova
 
 **A voice assistant for Android that understands English and Bangla, and keeps working offline.**
@@ -11,7 +13,7 @@
 
 Created by **S. M. Monowar Kayser**
 
-[Download](https://github.com/Monokayser/nova-voice-assistant/releases/latest) · [Install](docs/INSTALL.md) · [Privacy](PRIVACY.md) · [Architecture](docs/ARCHITECTURE.md) · [Changelog](CHANGELOG.md)
+[**Download**](https://monokayser.github.io/nova-voice-assistant/) · [Install](docs/INSTALL.md) · [Privacy](PRIVACY.md) · [Architecture](docs/ARCHITECTURE.md) · [Changelog](CHANGELOG.md)
 
 <img src="docs/images/overview.png" alt="Nova's screens: home, listening, an answer, settings, and the strip of light over another app" width="900">
 
@@ -34,16 +36,18 @@ The same commands work in Bangla: "সকাল ৭টায় অ্যাল�
 
 - **Works offline.** English recognition is built in, so alarms, calls, notes and phone controls need no connection. [What works offline](docs/INSTALL.md#what-works-without-internet)
 - **Private by design.** No account, adverts or analytics. "Hey Nova" is recognised on the phone.
-- **Stays out of the way.** Over other apps, Nova is a thin strip of light along the bottom edge.
+- **Stays out of the way.** Over other apps, Nova is a strip of smoked glass with light in it, along the bottom edge.
 - **Careful.** It asks before it sends a text, and private commands wait until the phone is unlocked.
-- **Usable by everyone.** Every control has a spoken label and a full-size touch area, and layouts adapt to large text and dark mode.
+- **Usable by everyone.** Every control has a spoken label and a full-size touch area, and layouts adapt to large text, dark mode and phones held sideways.
 - **Smarter if you want.** Add your own Claude API key for open questions. It is optional.
 
 ## Install
 
-1. Download `Nova-1.3.0.apk` from the [latest release](https://github.com/Monokayser/nova-voice-assistant/releases/latest) on an Android 8 or later phone.
-2. Open it, and allow installation from that source if Android asks.
-3. Open Nova and allow the microphone.
+One file works on Android 8 and every later version.
+
+1. On your phone, open the [download page](https://monokayser.github.io/nova-voice-assistant/) and tap **Download Nova**.
+2. Open the file and tap **Install**. If Android asks first, switch on **Allow from this source**.
+3. Open Nova, allow the microphone and tap the round button.
 
 The **full** edition adds screen control and reading notifications aloud, and is installed from a computer. The [installation guide](docs/INSTALL.md) covers both, and what to do if a phone refuses.
 
@@ -62,8 +66,8 @@ Three recorded-speech tests are skipped unless you first make the clips on Windo
 ```
 core/     understands sentences (plain Kotlin)
 app/      the Android app
-tools/    draws Nova's typeface and icons
-docs/     installation and architecture
+tools/    prepares the font and draws the icons
+docs/     download page, installation and architecture
 ```
 
 ## Limits
