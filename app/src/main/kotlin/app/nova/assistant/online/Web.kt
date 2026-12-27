@@ -26,7 +26,7 @@ object Web {
             try {
                 connection.connectTimeout = 6000
                 connection.readTimeout = 8000
-                connection.setRequestProperty("User-Agent", "NovaAssistant/1.3 (Android)")
+                connection.setRequestProperty("User-Agent", "NovaAssistant/1.4 (Android)")
                 if (connection.responseCode != 200) null
                 else JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
             } finally {

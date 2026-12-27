@@ -36,7 +36,7 @@ class SpokenTest {
 
     /** The recordings are made on Windows by make-audio.ps1 and are not part of the repository. */
     @Before
-    fun recordings() = assumeTrue("Run core/src/test/make-audio.ps1 first", File(System.getProperty("nova.audio"), "wake-1-david.wav").exists())
+    fun recordings() = assumeTrue("Run core/src/test/make-audio.ps1 first", File(System.getProperty("nova.audio"), "said-time-david.wav").exists())
 
     /** Nova's own start sound as the microphone would pick it up, as loud as [audio], running into the first word. */
     private fun withStartSound(audio: ByteArray): ByteArray {
@@ -95,30 +95,52 @@ class SpokenTest {
         assertTrue("$right of ${expected.size * 2}\n$report", right == expected.size * 2)
     }
 
-    @Test fun wakeWordHearsItsNameAndIgnoresConversation() {
-        fun wakes(name: String): Boolean {
-            val spotter = WakeSpotter()
-            Recognizer(model, 16000f, WakeSpotter.GRAMMAR).use { r ->
-                val audio = samples(name) + ByteArray(16000)
-                for (start in audio.indices step 3200) {
-                    val end = minOf(start + 3200, audio.size)
-                    val chunk = audio.copyOfRange(start, end)
-                    val done = r.acceptWaveForm(chunk, chunk.size)
-                    val text = if (done) JSONObject(r.result).getString("text") else JSONObject(r.partialResult).getString("partial")
-                    if (spotter.heard(text, done)) {
-                        val recent = audio.copyOfRange(maxOf(0, end - 48000), end) + ByteArray(6400)
-                        if (Understanding.confirmsWake(guesses(recent))) return true
-                        r.reset()
-                    }
-                }
-            }
-            return false
+    private class Desktop(grammar: String?) : Hearing {
+        private val r = if (grammar != null) Recognizer(model, 16000f, grammar) else Recognizer(model, 16000f).apply { setMaxAlternatives(5) }
+        override fun feed(samples: ShortArray) = r.acceptWaveForm(samples, samples.size)
+        override fun text(finished: Boolean): String = if (finished) JSONObject(r.result).optString("text") else JSONObject(r.partialResult).optString("partial")
+        override fun guesses(finished: Boolean) = JSONObject(if (finished) r.result else r.finalResult).getJSONArray("alternatives").map { (it as JSONObject).getString("text").trim() }.filter { it.isNotEmpty() }
+        override fun reset() = r.reset()
+        override fun close() = r.close()
+    }
+
+    /** What Nova hears after its name in [clip], or null if it never wakes. [level] is the loudness, [noise] the room. */
+    private fun called(clip: String, level: Double = 1.0, noise: Double = 20.0, echo: Double = 0.0): List<String>? {
+        val raw = samples(clip)
+        val dice = java.util.Random(7)
+        val speech = DoubleArray(raw.size / 2) { ((raw[it * 2 + 1].toInt() shl 8) or (raw[it * 2].toInt() and 255)).toShort() * level }
+        // Hard walls send the sound back a few times.
+        if (echo > 0) for (delay in listOf(480, 1130, 1970)) for (i in speech.size - 1 downTo delay) speech[i] += speech[i - delay] * echo
+        val all = ShortArray(16000 + speech.size + 32000) { ((speech.getOrElse(it - 16000) { 0.0 }) + dice.nextGaussian() * noise).toInt().coerceIn(-32768, 32767).toShort() }
+        return NameWatch(::Desktop, catchCommand = true).use { watch ->
+            all.toList().chunked(NameWatch.TENTH).firstNotNullOfOrNull { watch.hear(it.toShortArray()) }
         }
-        val names = listOf("wake-1-david", "wake-2-zira")
-        val talk = listOf("talk-1-david", "talk-1-zira", "talk-2-david", "talk-2-zira") +
-            listOf("cmd-message", "cmd-navigate", "cmd-weather", "cmd-remind").flatMap { listOf("$it-david", "$it-zira") }
-        val woke = (names + talk).parallelStream().filter(::wakes).toList()
-        println("woke for: $woke")
-        assertEquals(names, woke)
+    }
+
+    private val voices = listOf("david", "zira")
+
+    /** In the hardest echo only "Hey Nova" is certain; the bare name may need saying again. */
+    @Test fun answersToItsName() {
+        val clips = listOf("wake-1", "name-1", "name-2").flatMap { c -> voices.map { "$c-$it" } }
+        val rooms = mapOf("near" to Triple(1.0, 20.0, 0.0), "far" to Triple(0.12, 20.0, 0.0), "bathroom" to Triple(0.25, 25.0, 0.2), "hard echo" to Triple(0.25, 25.0, 0.35))
+        val missed = clips.flatMap { c -> rooms.keys.map { c to it } }.parallelStream()
+            .map { (c, room) -> rooms.getValue(room).let { (level, noise, echo) -> "$c $room: ${called(c, level, noise, echo)}" } }.toList()
+        println("called by name\n" + missed.joinToString("\n"))
+        assertEquals(emptyList<String>(), missed.filter { !it.endsWith("[]") && !("hard echo" in it && it.startsWith("name")) })
+    }
+
+    @Test fun catchesACommandInTheSameBreath() {
+        val understanding = Understanding(English({ NOW })::parse)
+        val expected = mapOf("said-time" to TellTime, "said-light" to Flashlight(true), "said-timer" to SetTimer(600), "said-music" to Media(MediaAction.PAUSE))
+        val wrong = expected.flatMap { (c, want) -> voices.map { "$c-$it" to want } }.parallelStream().map { (c, want) ->
+            val heard = called(c)
+            if (heard != null && understanding.best(heard).command == want) "" else "$c heard $heard"
+        }.toList().filter { it.isNotEmpty() }
+        assertEquals(emptyList<String>(), wrong)
+    }
+
+    @Test fun ignoresConversation() {
+        val talk = listOf("talk-1", "talk-2", "talk-3", "talk-4", "cmd-message", "cmd-navigate", "cmd-weather", "cmd-remind", "cmd-open", "cmd-call", "cmd-battery", "cmd-music")
+        assertEquals(emptyList<String>(), talk.flatMap { c -> voices.map { "$c-$it" } }.parallelStream().filter { called(it) != null }.toList())
     }
 }

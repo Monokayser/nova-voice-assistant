@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
@@ -97,6 +98,8 @@ class Assistant(private val context: Context) {
     private var refused: (suspend () -> Reply)? = null
     private var afterClose: (() -> Boolean)? = null
     private var turnId = 0L
+    private var called: List<String> = emptyList()
+    private var calledAt = 0L
 
     private val lang get() = app.settings.now.lang
     private fun t(en: String, bn: String) = if (lang == Lang.BN) bn else en
@@ -107,6 +110,28 @@ class Assistant(private val context: Context) {
     fun toggle() = when (state.value.phase) {
         Phase.LISTENING -> listener?.finish() ?: silence()
         else -> listen()
+    }
+
+    /** Nova was called by name; [said] is every reading of what followed in the same breath. */
+    fun calledWith(said: List<String>) {
+        called = said
+        calledAt = SystemClock.elapsedRealtime()
+    }
+
+    /** A fresh start: carries out what was said along with the name, or listens. An old question must not be answered by whatever is said now. */
+    fun begin() {
+        silence()
+        val said = called.takeIf { SystemClock.elapsedRealtime() - calledAt < 10_000 }.orEmpty()
+        called = emptyList()
+        if (said.isEmpty()) return listen()
+        mutable.update { it.copy(phase = Phase.THINKING, partial = said.first(), hint = null) }
+        work = scope.launch {
+            val clear = withContext(Dispatchers.Default) {
+                Understanding(::parse).best(said).command !is Command.Unknown || app.store.routines.value.any { r -> said.any { Matcher.score(it, r.phrase) >= 0.9 } }
+            }
+            // Caught only in part, so ask to hear it properly.
+            if (clear) submit(said) else listen()
+        }
     }
 
     fun listen() {
@@ -284,7 +309,10 @@ class Assistant(private val context: Context) {
         if (steps.first() == Command.Stop) return silence()
         if (steps.any { it.needsUnlock } && context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
             blocked = { carryOut(steps, you, saidFirst, fromModel) }
-            mutable.update { it.copy(phase = Phase.IDLE, unlock = true, hint = t("Unlock your phone to continue.", "চালিয়ে যেতে ফোন আনলক করুন।")) }
+            val unlock = t("Unlock your phone to continue.", "চালিয়ে যেতে ফোন আনলক করুন।")
+            mutable.update { it.copy(phase = Phase.IDLE, unlock = true, hint = unlock) }
+            // Whoever called from across the room cannot see the screen.
+            if (app.settings.now.speakReplies) app.speaker.speak(unlock, lang, app.settings.now.speechRate) { }
             return
         }
         val said = listOfNotNull(saidFirst).toMutableList()

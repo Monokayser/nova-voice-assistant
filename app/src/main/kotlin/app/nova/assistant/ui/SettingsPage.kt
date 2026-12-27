@@ -114,7 +114,7 @@ fun SettingsPage(visits: Int, onBack: () -> Unit, onSaved: () -> Unit, onRoutine
                         R.drawable.ic_assistant, tr("Open from any app", "যেকোনো অ্যাপ থেকে খুলুন"), if (assistant) null else tr("Make Nova your default assistant", "Nova-কে ডিফল্ট অ্যাসিস্ট্যান্ট করুন"),
                         onClick = { context.go(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS), Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) },
                     ) { Mark(assistant) }
-                    Toggle(R.drawable.ic_wave, "“Hey Nova”", tr("Uses a little more battery", "ব্যাটারি একটু বেশি লাগে"), prefs.wakeWord) { on ->
+                    Toggle(R.drawable.ic_wave, tr("Answer to “Nova”", "“Nova” ডাকলে সাড়া দিন"), tr("Hands-free, even with the screen off. Uses more battery", "হাত ছাড়াই, স্ক্রিন বন্ধ থাকলেও। ব্যাটারি বেশি লাগে"), prefs.wakeWord) { on ->
                         if (!on) {
                             app.settings.update { it.copy(wakeWord = false) }
                             WakeService.stop(context)
@@ -123,10 +123,10 @@ fun SettingsPage(visits: Int, onBack: () -> Unit, onSaved: () -> Unit, onRoutine
                         }
                     }
                     if (prefs.wakeWord && !assistant) Line(
-                        R.drawable.ic_window, tr("Show over other apps", "অন্য অ্যাপের ওপর দেখান"), tr("“Hey Nova” needs this", "“Hey Nova”-র জন্য লাগবে"),
+                        R.drawable.ic_window, tr("Show over other apps", "অন্য অ্যাপের ওপর দেখান"), tr("Lets Nova appear when you call it", "ডাকলে Nova যেন দেখা দিতে পারে"),
                         onClick = { context.go(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, own)) },
                     ) { Mark(Settings.canDrawOverlays(context)) }
-                    // Many phones stop apps in the background after a while, and "Hey Nova" goes quiet with them.
+                    // Many phones stop apps in the background after a while, and Nova stops hearing its name.
                     if (prefs.wakeWord) Line(
                         R.drawable.ic_battery, tr("Keep it listening", "শোনা চালু রাখুন"), tr("Set Nova's battery use to unrestricted", "Nova-র ব্যাটারি ব্যবহার unrestricted করুন"),
                         onClick = { context.go(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), appPage) },

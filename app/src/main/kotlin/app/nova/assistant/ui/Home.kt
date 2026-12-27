@@ -68,6 +68,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nova.assistant.service.WakeService
 import app.nova.assistant.Assistant
 import app.nova.assistant.AssistantState
 import app.nova.assistant.Cue
@@ -292,27 +293,44 @@ private fun torchIsOn(): Boolean {
     return on
 }
 
-/** First run: the one thing Nova cannot work without, then the one that lets it open over other apps. */
+/** First run: the one thing Nova cannot work without, then opening over other apps, then answering to its name. */
 @Composable
 fun Welcome() {
     val context = LocalContext.current
     val app = context.nova
-    var overApps by rememberSaveable { mutableStateOf(false) }
+    var step by rememberSaveable { mutableIntStateOf(0) }
     val finish = { app.settings.update { it.copy(welcomed = true) } }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (context.isAssistant()) finish() else overApps = true
+        step = if (context.isAssistant()) 2 else 1
     }
-    // Back from Android's settings with Nova chosen: nothing left to set up.
-    LifecycleResumeEffect(overApps) {
-        if (overApps && context.isAssistant()) finish()
+    // Back from Android's settings with Nova chosen.
+    LifecycleResumeEffect(step) {
+        if (step == 1 && context.isAssistant()) step = 2
         onPauseOrDispose { }
     }
-    if (!overApps) WelcomePage(
+    if (step == 0) WelcomePage(
         tr("Say it, and it's done", "বলুন, হয়ে যাবে"), tr("Nova needs the microphone to hear you.", "আপনার কথা শুনতে Nova-র মাইক্রোফোন লাগবে।"), tr("Allow microphone", "মাইক্রোফোনের অনুমতি দিন"),
         go = { ask.launch(listOfNotNull(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS.takeIf { Build.VERSION.SDK_INT >= 33 }).toTypedArray()) },
     ) { Display(remember { Show(R.drawable.ic_mic) }, Phase.IDLE, { 0f }, Modifier.fillMaxSize()) }
-    else OverAppsPage(go = { context.go(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS), Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }, later = finish)
+    else if (step == 1) OverAppsPage(go = { context.go(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS), Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }, later = { step = 2 })
+    else HandsFreePage(
+        go = {
+            if (context.canHear) {
+                app.settings.update { it.copy(wakeWord = true) }
+                WakeService.start(context)
+            }
+            finish()
+        },
+        later = finish,
+    )
 }
+
+@Composable
+internal fun HandsFreePage(go: () -> Unit, later: () -> Unit) = WelcomePage(
+    tr("Just say “Nova”", "শুধু “Nova” বলুন"),
+    tr("Nova answers when you call it, even with the screen off. It listens for its name on the phone itself. Uses more battery.", "স্ক্রিন বন্ধ থাকলেও ডাকলেই Nova সাড়া দেবে। নাম শোনার কাজটা ফোনেই হয়। ব্যাটারি বেশি লাগে।"),
+    tr("Turn on", "চালু করুন"), go, later,
+) { Display(remember { Show(R.drawable.ic_wave) }, Phase.IDLE, { 0f }, Modifier.fillMaxSize()) }
 
 @Composable
 internal fun OverAppsPage(go: () -> Unit, later: () -> Unit) = WelcomePage(

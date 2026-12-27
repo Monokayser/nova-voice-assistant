@@ -19,8 +19,16 @@ $lines = [ordered]@{
   'cmd-battery'    = 'how much battery do i have left'
   'wake-1'         = 'hey nova'
   'wake-2'         = 'hey nova'
+  'name-1'         = 'nova'
+  'name-2'         = 'nova.'
+  'said-time'      = 'nova, what time is it'
+  'said-light'     = 'hey nova, turn on the flashlight'
+  'said-timer'     = 'nova, set a timer for ten minutes'
+  'said-music'     = 'hey nova, pause the music'
   'talk-1'         = 'I told her we should never have moved over there, but nobody listens. Hey, no problem, we can go over the plan again on Monday. The weather has been lovely lately and the garden is finally growing.'
   'talk-2'         = 'Now over to the news. The minister said that the economy is recovering. Hey, now, that is not what I heard. In November the company will open a new office in Dover and another one in Genoa.'
+  'talk-3'         = 'No, over there. Never mind. Now, a few more things before dinner. No, of course not. Another cup of tea would be nice.'
+  'talk-4'         = 'We drove through Nova Scotia last summer. It was in November, I think. Moving over to the coast was a good idea.'
 }
 $voices = 'Microsoft David Desktop', 'Microsoft Zira Desktop'
 foreach ($v in $voices) {

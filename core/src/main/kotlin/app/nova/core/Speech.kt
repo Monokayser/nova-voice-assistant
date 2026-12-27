@@ -38,10 +38,14 @@ class SpeechGate(private val hangoverChunks: Int = 10, private val ratio: Double
 
     val open: Boolean get() = remaining > 0
 
+    /** The last chunk itself was sound, not just the pause after some. */
+    var loud = false
+        private set
+
     /** Feed the loudness of one chunk; returns true when that chunk should be recognised. */
     fun accept(rms: Double): Boolean {
         if (floor == 0.0) floor = rms.coerceAtLeast(1.0)
-        val loud = rms > maxOf(minimum, floor * ratio)
+        loud = rms > maxOf(minimum, floor * ratio)
         // Fall quickly to a quieter room, rise slowly so speech does not become the new floor.
         floor += (rms - floor) * if (rms < floor) 0.3 else if (loud) 0.005 else 0.05
         if (loud) remaining = hangoverChunks else if (remaining > 0) remaining--
@@ -58,13 +62,18 @@ class SpeechGate(private val hangoverChunks: Int = 10, private val ratio: Double
     }
 }
 
-/** Decides when the listener has really heard "Hey Nova". */
+/** Decides when the listener has really heard "Nova" or "Hey Nova". */
 class WakeSpotter(private val steadyChunks: Int = 2) {
     private var streak = 0
 
+    /** The last match began with a greeting. The bare name is easier to mishear, so it gets a stricter second look. */
+    var greeted = false
+        private set
+
     /** Feed each partial or finished transcript; returns true once the wake phrase is certain. */
     fun heard(text: String, finished: Boolean): Boolean {
-        val match = phrase.containsMatchIn(text)
+        greeted = greeting.containsMatchIn(text)
+        val match = greeted || name.containsMatchIn(text)
         streak = if (match) streak + 1 else 0
         val sure = match && (finished || streak >= steadyChunks)
         if (sure || finished) streak = 0
@@ -72,9 +81,12 @@ class WakeSpotter(private val steadyChunks: Int = 2) {
     }
 
     companion object {
-        private val phrase = Regex("\\b(?:hey|okay|hi) nova\\b")
+        private val greeting = Regex("\\b(?:hey|okay|hi) nova\\b")
+
+        /** On its own the name only counts at the start, the way people call somebody. */
+        private val name = Regex("^nova\\b")
 
         /** Near-misses are listed so the model has somewhere better to put them than the wake phrase. */
-        const val GRAMMAR = "[\"hey nova\", \"okay nova\", \"hi nova\", \"hey no\", \"hey now\", \"hey\", \"no\", \"now\", \"over\", \"never\", \"november\", \"no problem\", \"[unk]\"]"
+        const val GRAMMAR = "[\"nova\", \"hey nova\", \"okay nova\", \"hi nova\", \"hey no\", \"hey now\", \"hey\", \"no\", \"now\", \"over\", \"never\", \"november\", \"no problem\", \"[unk]\"]"
     }
 }

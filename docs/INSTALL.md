@@ -68,7 +68,7 @@ A strip of smoked glass along the bottom edge tells you what Nova is doing:
 
 Words appear above it only when there is something to read or choose. **Tap** the light to talk again or to stop it, and **swipe down** to put it away. After an answer it goes by itself.
 
-When Nova is your default assistant and you open it with the power button, the corner swipe or "Hey Nova", the app above the strip keeps working and you can scroll and tap it as usual. In every other case (a Quick Settings, home screen or headset button, a locked phone, or Nova not being the default assistant), touching anywhere else closes the strip.
+When Nova is your default assistant and you open it with the power button, the corner swipe or its name, the app above the strip keeps working and you can scroll and tap it as usual. In every other case (a Quick Settings, home screen or headset button, a locked phone, or Nova not being the default assistant), touching anywhere else closes the strip.
 
 Nova also makes soft sounds for taps, listening, done and problems. They follow the phone's silent mode, and **Settings → Sounds** turns them off.
 
@@ -79,12 +79,18 @@ Set up whichever you like. They all work together.
 | To start Nova by… | Do this |
 |---|---|
 | Holding the power button, or swiping up from a corner | Nova → Settings → **Open from any app** → Digital assistant app → Nova |
-| Saying "Hey Nova" | Nova → Settings → switch on **"Hey Nova"** |
+| Saying "Nova" or "Hey Nova" | Nova → Settings → switch on **Answer to "Nova"** |
 | A button in Quick Settings | Pull down twice, tap the pencil, drag **Nova** in |
 | A button on the home screen | Long-press the home screen → Widgets → Nova |
 | A headset's voice button | Works once Nova is chosen when Android asks |
 
-"Hey Nova" works best when Nova is also your assistant: only then can Android bring it back by itself after a restart. Listening all day uses extra battery. If your phone stops it in the background (common on Xiaomi, Oppo, Vivo and Samsung), tap **Keep it listening** under "Hey Nova" in Nova's Settings.
+**Hands-free tips**
+
+- In English, say it in one go: "Nova, turn on the torch". In Bangla, call "Nova", wait for the sound, then speak.
+- In an echoing room such as a bathroom, or with a television on, "Hey Nova" is heard more reliably than "Nova" alone.
+- Calls, messages and other private commands wait until you unlock the phone.
+- Make Nova your assistant too: only then can Android bring listening back by itself after a restart.
+- Listening all day uses extra battery. If your phone stops it in the background (common on Xiaomi, Oppo, Vivo and Samsung), tap **Keep it listening** in Nova's Settings.
 
 ## 4. Extra powers (optional)
 

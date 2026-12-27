@@ -33,7 +33,7 @@ class NovaInteractionService : VoiceInteractionService() {
     override fun onReady() {
         super.onReady()
         active = this
-        // The current assistant may use the microphone from the background, so "Hey Nova" survives a restart.
+        // The current assistant may use the microphone from the background, so the wake word survives a restart.
         WakeService.start(this)
     }
 
@@ -119,7 +119,7 @@ class NovaWidget : AppWidgetProvider() {
     }
 }
 
-/** After a restart or an update: set reminders again, and bring "Hey Nova" back as far as Android allows. */
+/** After a restart or an update: set reminders again, and bring the wake word back as far as Android allows. */
 class RestartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return

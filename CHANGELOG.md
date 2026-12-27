@@ -2,6 +2,17 @@
 
 Dates are year-month-day. Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.4.0 (2026-12-28)
+
+### Added
+- Hands-free: say just "Nova" as well as "Hey Nova", even with the screen off.
+- Say the command in the same breath: "Nova, set a timer for ten minutes". In Bangla, call Nova first and speak after the sound.
+- The first start offers to switch hands-free on.
+
+### Changed
+- When a private command needs the phone unlocked, Nova says so aloud.
+- Without permission to appear over other apps, Nova still answers its name by voice.
+
 ## 1.3.0 (2026-12-28)
 
 ### Changed

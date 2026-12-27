@@ -18,14 +18,12 @@ import app.nova.assistant.NovaApp
 import app.nova.assistant.Phase
 import app.nova.assistant.R
 import app.nova.assistant.nova
-import app.nova.assistant.speech.SAMPLE_RATE
+import app.nova.assistant.speech.VoskHearing
 import app.nova.assistant.speech.openMicrophone
-import app.nova.assistant.speech.voskGuesses
 import app.nova.assistant.ui.AssistActivity
 import app.nova.assistant.ui.MainActivity
-import app.nova.core.SpeechGate
-import app.nova.core.Understanding
-import app.nova.core.WakeSpotter
+import app.nova.core.Lang
+import app.nova.core.NameWatch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,11 +36,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import org.vosk.Model
-import org.vosk.Recognizer
 
-/** Listens for "Hey Nova" entirely on the phone. Runs only while the owner has it switched on. */
+/** Listens for "Nova" and "Hey Nova" entirely on the phone. Runs only while the owner has it switched on. */
 class WakeService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var started = false
@@ -85,10 +81,10 @@ class WakeService : Service() {
     private suspend fun watch() {
         delay(400)
         while (true) {
-            val woke = withContext(Dispatchers.IO) { runCatching { listen(nova.model.get()) } }
+            val said = withContext(Dispatchers.IO) { runCatching { listen(nova.model.get()) } }.getOrNull()
             currentCoroutineContext().ensureActive()
-            if (woke.getOrDefault(false)) {
-                wake()
+            if (said != null) {
+                wake(said)
                 // If the screen could not open, carry on listening after a pause.
                 delay(4000)
             } else {
@@ -97,65 +93,39 @@ class WakeService : Service() {
         }
     }
 
-    /** Returns true on "Hey Nova", false when the microphone is not available. */
-    private suspend fun listen(model: Model): Boolean {
-        val microphone = openMicrophone() ?: return false
+    /** Returns what was said after "Nova", which may be nothing, or null when the microphone is not available. */
+    private suspend fun listen(model: Model): List<String>? {
+        // The bundled model only knows English, so in Bangla the name is followed by ordinary listening.
+        val watch = NameWatch({ grammar -> VoskHearing(model, grammar) }, catchCommand = nova.settings.now.lang == Lang.EN)
+        val microphone = openMicrophone() ?: return null.also { watch.close() }
         try {
-            Recognizer(model, SAMPLE_RATE.toFloat(), WakeSpotter.GRAMMAR).use { spotterModel ->
-                val gate = SpeechGate()
-                val spotter = WakeSpotter()
-                val recent = ArrayDeque<ShortArray>()
-                var feeding = false
-                val chunk = ShortArray(SAMPLE_RATE / 10)
-                while (true) {
-                    currentCoroutineContext().ensureActive()
-                    val count = microphone.read(chunk, 0, chunk.size)
-                    if (count <= 0) return false
-                    val piece = chunk.copyOf(count)
-                    recent.addLast(piece)
-                    if (recent.size > 16) recent.removeFirst()
-                    if (!gate.accept(SpeechGate.rms(piece))) {
-                        if (feeding) spotterModel.reset()
-                        feeding = false
-                        continue
-                    }
-                    // The first syllable came just before the gate opened, so include it.
-                    val fresh = if (feeding) listOf(piece) else recent.takeLast(4)
-                    feeding = true
-                    for (part in fresh) {
-                        val finished = spotterModel.acceptWaveForm(part, part.size)
-                        val text = if (finished) JSONObject(spotterModel.result).optString("text") else JSONObject(spotterModel.partialResult).optString("partial")
-                        if (spotter.heard(text, finished)) {
-                            if (confirmed(model, recent)) return true
-                            spotterModel.reset()
-                        }
-                    }
-                }
+            val chunk = ShortArray(NameWatch.TENTH)
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val count = microphone.read(chunk, 0, chunk.size)
+                if (count <= 0) return null
+                watch.hear(chunk.copyOf(count))?.let { return it }
             }
         } finally {
             microphone.stop()
             microphone.release()
+            watch.close()
         }
         @Suppress("UNREACHABLE_CODE")
-        return false
+        return null
     }
 
-    /** Checks the last second and a half with the full vocabulary, which rejects "hey, no problem". */
-    private fun confirmed(model: Model, recent: Collection<ShortArray>): Boolean = Recognizer(model, SAMPLE_RATE.toFloat()).use { full ->
-        full.setMaxAlternatives(4)
-        for (part in recent) full.acceptWaveForm(part, part.size)
-        full.acceptWaveForm(ShortArray(SAMPLE_RATE / 5), SAMPLE_RATE / 5)
-        Understanding.confirmsWake(voskGuesses(full.finalResult))
-    }
-
-    private fun wake() {
+    private fun wake(said: List<String>) {
         lastWake = SystemClock.elapsedRealtime()
+        nova.assistant.calledWith(said)
         if (NovaInteractionService.wake()) return
-        val open = Intent(this, AssistActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (Settings.canDrawOverlays(this)) {
-            startActivity(open)
+            startActivity(AssistActivity.intent(this).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return
         }
+        // No screen may open by itself here, so carry on by voice alone. The notice leads to the screen.
+        nova.assistant.begin()
+        val open = AssistActivity.intent(this, carryOn = true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val tap = PendingIntent.getActivity(this, 1, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val heard = Notification.Builder(this, NovaApp.CHANNEL_WAKE)
             .setSmallIcon(R.drawable.ic_nova).setContentTitle(getString(R.string.wake_heard)).setContentText(getString(R.string.wake_heard_detail))

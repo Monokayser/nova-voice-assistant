@@ -112,6 +112,18 @@ class EntrancesTest {
         assertFalse(WakeService.running)
     }
 
+    /** "Nova, what time is it": the words after the name are carried out without listening again. */
+    @Test
+    fun aCommandSaidWithTheNameIsCarriedOut() {
+        PretendPhone.allow(Manifest.permission.RECORD_AUDIO)
+        app.assistant.calledWith(listOf("what time is it"))
+        open<AssistActivity>()
+        PretendPhone.settle("the time") { app.assistant.state.value.turns.lastOrNull()?.you == "what time is it" }
+        app.assistant.begin()
+        idle()
+        assertEquals("The same words must not run twice", 1, app.assistant.state.value.turns.count { it.you == "what time is it" })
+    }
+
     @Test
     fun remindersAndWakeWordComeBackAfterARestart() {
         val tomorrow = System.currentTimeMillis() + 86_400_000

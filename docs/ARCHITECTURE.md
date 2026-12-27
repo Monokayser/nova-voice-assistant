@@ -22,7 +22,7 @@ flowchart LR
 | `core/` | Sentence parsing, times, name matching and wake word rules. Plain Kotlin with no Android in it, so its tests are fast. |
 | `app/.../actions/` | Carries out commands: calls, texts, alarms, reminders, calendar, media |
 | `app/.../speech/` | Listening and talking |
-| `app/.../service/` | Ways in: default assistant, "Hey Nova", Quick Settings tile, widget |
+| `app/.../service/` | Ways in: default assistant, wake word, Quick Settings tile, widget |
 | `app/.../online/` | Weather, facts and Claude |
 | `app/.../data/` | Settings, notes, reminders, routines and the encrypted key |
 | `app/.../ui/` | Screens. `Glass.kt` holds the backdrop and the glass; `Points.kt` and `Display.kt` draw the light; `Strip.kt` is Nova over other apps. |

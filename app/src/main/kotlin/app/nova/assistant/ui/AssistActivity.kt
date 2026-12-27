@@ -37,9 +37,7 @@ class AssistActivity : ComponentActivity() {
         since = savedInstanceState?.getLong(SINCE) ?: assistant.state.value.turns.lastOrNull()?.id ?: 0
         // When carrying on, the assistant is in the middle of something and only needs a screen to ask from.
         if (savedInstanceState == null && !intent.getBooleanExtra(CARRY_ON, false)) {
-            // A question left over from last time must not be answered by whatever is said now.
-            assistant.silence()
-            assistant.listen()
+            assistant.begin()
         }
         setContent {
             val prefs by nova.settings.flow.collectAsStateWithLifecycle()
@@ -65,7 +63,7 @@ class AssistActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (!intent.getBooleanExtra(CARRY_ON, false)) nova.assistant.listen()
+        if (!intent.getBooleanExtra(CARRY_ON, false)) nova.assistant.begin()
     }
 
     override fun onStop() {

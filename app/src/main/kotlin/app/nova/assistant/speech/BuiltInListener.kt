@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import app.nova.core.Hearing
 import app.nova.core.SpeechGate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -14,6 +15,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import org.vosk.Model
 import org.vosk.Recognizer
 
 const val SAMPLE_RATE = 16_000
@@ -43,6 +45,17 @@ fun voskGuesses(json: String): List<String> {
     val result = JSONObject(json)
     val list = result.optJSONArray("alternatives") ?: return listOf(result.optString("text"))
     return List(list.length()) { list.getJSONObject(it).optString("text").trim() }.filter { it.isNotEmpty() }
+}
+
+/** The bundled model at work for the wake word. */
+class VoskHearing(model: Model, grammar: String?) : Hearing {
+    private val recognizer = if (grammar != null) Recognizer(model, SAMPLE_RATE.toFloat(), grammar) else Recognizer(model, SAMPLE_RATE.toFloat()).apply { setMaxAlternatives(5) }
+
+    override fun feed(samples: ShortArray) = recognizer.acceptWaveForm(samples, samples.size)
+    override fun text(finished: Boolean): String = if (finished) JSONObject(recognizer.result).optString("text") else JSONObject(recognizer.partialResult).optString("partial")
+    override fun guesses(finished: Boolean) = voskGuesses(if (finished) recognizer.result else recognizer.finalResult)
+    override fun reset() = recognizer.reset()
+    override fun close() = recognizer.close()
 }
 
 /** Offline English recognition inside the app. Works with no signal and no Google services. */

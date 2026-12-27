@@ -35,7 +35,8 @@ The same commands work in Bangla: "সকাল ৭টায় অ্যাল�
 ## Why Nova
 
 - **Works offline.** English recognition is built in, so alarms, calls, notes and phone controls need no connection. [What works offline](docs/INSTALL.md#what-works-without-internet)
-- **Private by design.** No account, adverts or analytics. "Hey Nova" is recognised on the phone.
+- **Private by design.** No account, adverts or analytics. Its name is recognised on the phone.
+- **Hands-free.** Say "Nova, what time is it" from across the room, even with the screen off. You choose whether to switch this on.
 - **Stays out of the way.** Over other apps, Nova is a strip of smoked glass with light in it, along the bottom edge.
 - **Careful.** It asks before it sends a text, and private commands wait until the phone is unlocked.
 - **Usable by everyone.** Every control has a spoken label and a full-size touch area, and layouts adapt to large text, dark mode and phones held sideways.

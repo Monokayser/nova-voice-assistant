@@ -60,6 +60,7 @@ import app.nova.assistant.ui.Home
 import app.nova.assistant.ui.NovaTheme
 import app.nova.assistant.ui.Routines
 import app.nova.assistant.ui.Saved
+import app.nova.assistant.ui.HandsFreePage
 import app.nova.assistant.ui.OverAppsPage
 import app.nova.assistant.ui.SettingsPage
 import app.nova.assistant.ui.TurnView
@@ -214,6 +215,8 @@ class ScreensTest {
         assertEquals(true, closed)
     }
 
+    @Test fun welcomeHandsFree() = shoot("41-welcome-hands-free") { HandsFreePage({}, {}) }
+    @Test fun welcomeHandsFreeBangla() = shoot("42-welcome-hands-free-bn", Lang.BN, dark = true) { HandsFreePage({}, {}) }
     @Test fun welcomeOverApps() = shoot("30-welcome-over") { OverAppsPage({}, {}) }
 
     @Test

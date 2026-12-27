@@ -1,13 +1,13 @@
 <resources>
     <string name="channel_reminders">রিমাইন্ডার</string>
-    <string name="channel_listening">“Hey Nova” শোনার অপেক্ষায়</string>
-    <string name="channel_wake">“Hey Nova” শোনা গেছে</string>
+    <string name="channel_listening">“Nova” শোনার অপেক্ষায়</string>
+    <string name="channel_wake">Nova-কে ডাকা হয়েছে</string>
     <string name="reminder_from_nova">রিমাইন্ডার</string>
-    <string name="wake_on">“Hey Nova” শোনার অপেক্ষায়</string>
+    <string name="wake_on">“Nova” শোনার অপেক্ষায়</string>
     <string name="wake_on_detail">শব্দ ফোনের বাইরে যায় না</string>
     <string name="wake_heard">শুনছি</string>
     <string name="wake_heard_detail">কথা বলতে চাপুন</string>
-    <string name="wake_resume">“Hey Nova” থেমে আছে</string>
+    <string name="wake_resume">Nova নাম শোনা বন্ধ রেখেছে</string>
     <string name="wake_resume_detail">আবার চালু করতে চাপুন</string>
     <string name="turn_off">বন্ধ করুন</string>
     <string name="shortcut_talk">Nova-র সাথে কথা বলুন</string>

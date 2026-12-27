@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.service.voice.VoiceInteractionSession
 import android.view.View
 import androidx.compose.foundation.layout.Box
@@ -68,8 +69,9 @@ class NovaSession(context: Context) : VoiceInteractionSession(context), Lifecycl
         setDisabledShowContext(SHOW_WITH_ASSIST or SHOW_WITH_SCREENSHOT)
     }
 
-    /** The lock screen and the first microphone request need a real screen. */
-    private fun needsScreen() = !context.canHear || context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
+    /** The lock screen, a dark screen and the first microphone request need a real screen. */
+    private fun needsScreen() = !context.canHear || context.getSystemService(KeyguardManager::class.java).isKeyguardLocked ||
+        !context.getSystemService(PowerManager::class.java).isInteractive
 
     override fun onPrepareShow(args: Bundle?, showFlags: Int) {
         super.onPrepareShow(args, showFlags)
@@ -119,9 +121,7 @@ class NovaSession(context: Context) : VoiceInteractionSession(context), Lifecycl
         since = assistant.state.value.turns.lastOrNull()?.id ?: 0
         shows++
         life.currentState = Lifecycle.State.RESUMED
-        // A question left over from last time must not be answered by whatever is said now.
-        assistant.silence()
-        assistant.listen()
+        assistant.begin()
     }
 
     private fun handOver() {

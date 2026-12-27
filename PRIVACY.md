@@ -5,7 +5,7 @@ Nova has no account, no advertising and no analytics. Its author receives nothin
 ## What stays on the phone
 
 - Notes, reminders, routines and settings. They are left out of Android backups, and uninstalling Nova deletes them.
-- "Hey Nova" listening and the built-in English recognition. The sound is processed in memory and not saved.
+- Listening for "Nova" and "Hey Nova" and the built-in English recognition. The sound is processed in memory and not saved.
 - Contacts and calendar entries, which are read only to carry out what you ask.
 - In the full version, screen contents and notifications, which are read only during a command that needs them.
 
